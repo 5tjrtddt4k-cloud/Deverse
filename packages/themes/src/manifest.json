@@ -1,0 +1,218 @@
+{
+  "midnight_luxe": {
+    "name": "Midnight Luxe",
+    "description": "Elegant dark theme with gold accents, glass morphism, and generous whitespace",
+    "darkMode": true,
+    "fonts": ["Playfair Display", "Inter"],
+    "layout_notes": "Elegant, luxurious. Generous whitespace. Glass morphism cards (backdrop-blur, semi-transparent bg). Smooth transitions (duration-300). Rounded-md. Subtle gold accents on interactive elements.",
+    "cssVariables": {
+      "--background": "#0a0a0a",
+      "--foreground": "#f5f5f5",
+      "--primary": "#c9a96e",
+      "--secondary": "#1a1a1a",
+      "--accent": "#e8d5a3",
+      "--muted": "#1a1a1a",
+      "--destructive": "#ef4444",
+      "--border": "#2a2a2a",
+      "--radius": "0.5rem"
+    }
+  },
+  "brutalist": {
+    "name": "Brutalist",
+    "description": "Raw, bold, minimal whitespace with sharp corners and heavy borders",
+    "darkMode": false,
+    "fonts": ["Space Mono", "Inter"],
+    "layout_notes": "Raw, bold, unapologetic. Minimal whitespace. Sharp corners (radius-none). Heavy 2-3px borders. High contrast black & white. Uppercase headings. No shadows, no gradients.",
+    "cssVariables": {
+      "--background": "#ffffff",
+      "--foreground": "#000000",
+      "--primary": "#000000",
+      "--secondary": "#f0f0f0",
+      "--accent": "#ff0000",
+      "--muted": "#e5e5e5",
+      "--destructive": "#ff0000",
+      "--border": "#000000",
+      "--radius": "0rem"
+    }
+  },
+  "sunrise": {
+    "name": "Sunrise",
+    "description": "Warm amber and orange tones with friendly soft shadows",
+    "darkMode": false,
+    "fonts": ["DM Sans", "Inter"],
+    "layout_notes": "Warm, inviting, friendly. Soft shadows (shadow-md). Rounded-xl corners. Warm cream backgrounds. Orange/amber accents. Comfortable spacing. Gentle hover transitions.",
+    "cssVariables": {
+      "--background": "#fffbf5",
+      "--foreground": "#1a1207",
+      "--primary": "#e07a2f",
+      "--secondary": "#fff3e0",
+      "--accent": "#f5a623",
+      "--muted": "#fef0db",
+      "--destructive": "#dc2626",
+      "--border": "#f0d9b5",
+      "--radius": "0.75rem"
+    }
+  },
+  "terminal": {
+    "name": "Terminal",
+    "description": "Green on black, monospace fonts, hacker aesthetic",
+    "darkMode": true,
+    "fonts": ["JetBrains Mono", "Fira Code"],
+    "layout_notes": "Hacker aesthetic. Monospace everywhere. Green-on-black. Minimal decoration. Tight spacing. Border-only cards (no fills). Blinking cursor accents. Scan-line feel.",
+    "cssVariables": {
+      "--background": "#0a0a0a",
+      "--foreground": "#00ff41",
+      "--primary": "#00ff41",
+      "--secondary": "#0d1a0d",
+      "--accent": "#00cc33",
+      "--muted": "#111a11",
+      "--destructive": "#ff3333",
+      "--border": "#1a3a1a",
+      "--radius": "0.125rem"
+    }
+  },
+  "neon": {
+    "name": "Neon",
+    "description": "Cyber purple and pink on dark with glowing borders",
+    "darkMode": true,
+    "fonts": ["Orbitron", "Inter"],
+    "layout_notes": "Cyberpunk, electric. Glowing border effects (box-shadow with color). Purple/pink/cyan palette. Dark backgrounds. Bold typography. Neon-style hover glows. Futuristic and edgy.",
+    "cssVariables": {
+      "--background": "#0a0a14",
+      "--foreground": "#eef0ff",
+      "--primary": "#a855f7",
+      "--secondary": "#1a1a2e",
+      "--accent": "#ec4899",
+      "--muted": "#16162a",
+      "--destructive": "#f43f5e",
+      "--border": "#2d2d5e",
+      "--radius": "0.5rem"
+    }
+  },
+  "aurora": {
+    "name": "Aurora",
+    "description": "Gradient backgrounds, pastel colors, dreamy aesthetic",
+    "darkMode": false,
+    "fonts": ["Quicksand", "Inter"],
+    "layout_notes": "Dreamy, ethereal. Subtle gradient backgrounds. Pastel colors. Rounded-2xl corners. Generous padding. Soft shadows with color tints. Light, airy feel. Smooth animations.",
+    "cssVariables": {
+      "--background": "#faf8ff",
+      "--foreground": "#1a1a2e",
+      "--primary": "#7c3aed",
+      "--secondary": "#f0e7ff",
+      "--accent": "#06b6d4",
+      "--muted": "#f3eeff",
+      "--destructive": "#ef4444",
+      "--border": "#e0d4f5",
+      "--radius": "1rem"
+    }
+  },
+  "mono": {
+    "name": "Mono",
+    "description": "Clean black and white, system fonts, ultra minimal",
+    "darkMode": false,
+    "fonts": ["Inter", "system-ui"],
+    "layout_notes": "Ultra minimal. Black and white only. System fonts. Clean lines. No decorative elements. Functional, utilitarian. Relies on typography hierarchy and spacing for visual interest.",
+    "cssVariables": {
+      "--background": "#ffffff",
+      "--foreground": "#0a0a0a",
+      "--primary": "#0a0a0a",
+      "--secondary": "#f5f5f5",
+      "--accent": "#0a0a0a",
+      "--muted": "#f5f5f5",
+      "--destructive": "#dc2626",
+      "--border": "#e5e5e5",
+      "--radius": "0.375rem"
+    }
+  },
+  "ocean": {
+    "name": "Ocean",
+    "description": "Deep blue professional tones, SaaS-ready",
+    "darkMode": false,
+    "fonts": ["Inter", "system-ui"],
+    "layout_notes": "Professional, trustworthy. Blue tones inspire confidence. Clean layouts. Subtle shadows. Rounded corners. Great for SaaS dashboards and business apps.",
+    "cssVariables": {
+      "--background": "#f8fafc",
+      "--foreground": "#0f172a",
+      "--primary": "#2563eb",
+      "--secondary": "#f1f5f9",
+      "--accent": "#0ea5e9",
+      "--muted": "#f1f5f9",
+      "--destructive": "#dc2626",
+      "--border": "#e2e8f0",
+      "--radius": "0.5rem"
+    }
+  },
+  "rose": {
+    "name": "Rose",
+    "description": "Soft pink and rose tones, elegant and warm",
+    "darkMode": false,
+    "fonts": ["DM Sans", "Inter"],
+    "layout_notes": "Elegant, warm, inviting. Pink/rose palette. Soft rounded corners. Gentle shadows. Great for lifestyle, beauty, and creative apps.",
+    "cssVariables": {
+      "--background": "#fff7f7",
+      "--foreground": "#1c1017",
+      "--primary": "#e11d48",
+      "--secondary": "#fce7f3",
+      "--accent": "#f472b6",
+      "--muted": "#fce7f3",
+      "--destructive": "#dc2626",
+      "--border": "#fbd5e5",
+      "--radius": "0.75rem"
+    }
+  },
+  "emerald": {
+    "name": "Emerald",
+    "description": "Fresh green tones, nature-inspired, fintech-ready",
+    "darkMode": false,
+    "fonts": ["Inter", "system-ui"],
+    "layout_notes": "Fresh, natural, trustworthy. Green tones for growth and finance. Clean professional layouts. Moderate rounding. Great for fintech, health, and sustainability apps.",
+    "cssVariables": {
+      "--background": "#f8fdf8",
+      "--foreground": "#052e16",
+      "--primary": "#059669",
+      "--secondary": "#ecfdf5",
+      "--accent": "#10b981",
+      "--muted": "#ecfdf5",
+      "--destructive": "#dc2626",
+      "--border": "#d1fae5",
+      "--radius": "0.5rem"
+    }
+  },
+  "slate": {
+    "name": "Slate",
+    "description": "Neutral gray tones, corporate clean, versatile",
+    "darkMode": false,
+    "fonts": ["Inter", "system-ui"],
+    "layout_notes": "Neutral, professional, versatile. Gray tones work with any brand. Clean, corporate feel. Moderate spacing. Great as a base that users customize with their own brand colors.",
+    "cssVariables": {
+      "--background": "#f8fafc",
+      "--foreground": "#0f172a",
+      "--primary": "#475569",
+      "--secondary": "#f1f5f9",
+      "--accent": "#64748b",
+      "--muted": "#f1f5f9",
+      "--destructive": "#dc2626",
+      "--border": "#e2e8f0",
+      "--radius": "0.5rem"
+    }
+  },
+  "glassmorphism": {
+    "name": "Glass",
+    "description": "Frosted glass effects, translucent layers, soft depth gradients",
+    "darkMode": true,
+    "fonts": ["Sora", "Inter"],
+    "layout_notes": "Glassmorphism aesthetic. Use backdrop-blur and semi-transparent backgrounds on cards and panels. Subtle white-opacity borders. Deep indigo/violet background with frosted translucent overlays. Use the .glass, .glass-sm, .glass-lg utility classes for blur effects. Rounded-xl corners. Soft, layered depth.",
+    "cssVariables": {
+      "--background": "#080a18",
+      "--foreground": "#e2e8f0",
+      "--primary": "#818cf8",
+      "--secondary": "#ffffff0d",
+      "--accent": "#a78bfa",
+      "--muted": "#ffffff0a",
+      "--destructive": "#ef4444",
+      "--border": "#ffffff1a",
+      "--radius": "1rem"
+    }
+  }
+}

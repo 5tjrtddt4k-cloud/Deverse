@@ -1,0 +1,19 @@
+{
+  "name": "@deverse/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@deverse/contracts": "*"
+  },
+  "devDependencies": {
+    "@deverse/typescript-config": "*",
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}

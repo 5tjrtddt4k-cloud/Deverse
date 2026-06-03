@@ -1,0 +1,20 @@
+{
+  "name": "@deverse/agent-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@deverse/contracts": "*",
+    "@deverse/sandbox": "*"
+  },
+  "devDependencies": {
+    "@deverse/typescript-config": "*",
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}
