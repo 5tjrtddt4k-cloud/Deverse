@@ -26,6 +26,13 @@ coverage
 out/
 build
 dist
+*.tsbuildinfo
+
+# Rust (pathfinder-swc) build cache
+target/
+
+# Generated workspaces (local sandbox)
+.deverse-workspaces/
 
 
 # Debug
