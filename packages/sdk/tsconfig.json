@@ -1,8 +1,7 @@
 {
-  "extends": "@deverse/typescript-config/base.json",
+  "extends": "@deverse/typescript-config/bun.json",
   "compilerOptions": {
-    "outDir": "dist",
-    "rootDir": "src"
+    "lib": ["ESNext", "DOM"]
   },
   "include": ["src"],
   "exclude": ["node_modules", "dist"]

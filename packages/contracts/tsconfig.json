@@ -1,9 +1,5 @@
 {
-  "extends": "@deverse/typescript-config/base.json",
-  "compilerOptions": {
-    "outDir": "dist",
-    "rootDir": "src"
-  },
+  "extends": "@deverse/typescript-config/bun.json",
   "include": ["src"],
   "exclude": ["node_modules", "dist"]
 }

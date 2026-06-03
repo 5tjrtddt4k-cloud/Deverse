@@ -12,14 +12,11 @@ const baseThemes = manifest as ThemeManifest;
  * here. See OSS_DECISIONS.md §3.
  */
 function loadPremiumThemes(): ThemeManifest {
-  try {
-    // Optional dependency — only present in the hosted build.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const premium = require("@deverse/themes-premium");
-    return (premium?.themes ?? {}) as ThemeManifest;
-  } catch {
-    return {};
-  }
+  // SEAM: in the hosted build, premium packs live in `@deverse/themes-premium` and
+  // are merged in here. That package is absent in the OSS build, so this is a no-op
+  // today. It is wired to a dynamic import in a later phase; kept as an explicit
+  // extension point so adding a paid tier needs no refactor (see OSS_DECISIONS.md §3).
+  return {};
 }
 
 export function getThemes(): ThemeManifest {
