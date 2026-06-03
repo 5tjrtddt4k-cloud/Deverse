@@ -1,0 +1,43 @@
+# Local "just try it" stack: postgres + api + web.
+# For hacking ON deverse, prefer `just dev` (native bun, SQLite) instead.
+#   docker compose -f infra/docker/docker-compose.yml up --build
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: deverse
+      POSTGRES_PASSWORD: deverse
+      POSTGRES_DB: deverse
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.api
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      DATABASE_URL: postgres://deverse:deverse@postgres:5432/deverse
+      SANDBOX_DRIVER: local
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.web
+    environment:
+      NEXT_PUBLIC_API_BASE: http://localhost:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

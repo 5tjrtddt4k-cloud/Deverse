@@ -1,0 +1,14 @@
+# DEVERSE Web — Next.js on Bun. Build context = repo root.
+#   docker build -f infra/docker/Dockerfile.web -t deverse-web .
+FROM oven/bun:1.2-debian AS base
+WORKDIR /app
+
+# Install full workspace (web depends on workspace packages).
+COPY . .
+RUN bun install --frozen-lockfile || bun install
+
+WORKDIR /app/apps/web
+RUN bun run build
+
+EXPOSE 3000
+CMD ["bun", "run", "start"]
