@@ -28,7 +28,8 @@ packages/
   contracts/    Zod schemas shared by api + web (single source of truth)
   themes/       theme presets + design engine
   sdk/          typed API client (generated)
-starters/       the artifact templates the agent scaffolds
+starters/       registry/index for the artifact templates (the templates themselves
+                are separate GitHub repos, cloned at runtime — not vendored here)
 ```
 
 It's **one repo, one product** — everything you need to run DEVERSE is here. The
