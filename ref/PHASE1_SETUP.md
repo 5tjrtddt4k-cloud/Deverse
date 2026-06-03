@@ -21,7 +21,9 @@ Full strategy + design: `../../docs/oss/TYPESCRIPT_OSS_MONOREPO_PLAN.md`.
 Feature split: `../../docs/oss/OSS_DECISIONS.md`.
 
 **Locked decisions:** Bun + Turborepo · Hono (api) · Drizzle (SQLite local / Postgres
-cloud) · AGPL-3.0 · Theme system fully OSS.
+cloud) · **Apache 2.0** (tool) + MIT (starters/output) · everything open including all
+themes + all prompts. The only private code is the **cloud-ops layer (multi-tenant
+infra + billing)** in a separate private repo — see §13/§14 of the plan.
 
 ---
 
@@ -41,15 +43,19 @@ Delivered:
 - infra (Docker + compose), `justfile`, `.env.example`.
 
 NOT done in Phase 1 (by design): no Django logic ported, no Drizzle schema/DB, no
-agent implementation, no template vendoring, no `enterprise/` overlay. Those are
-Phases 2–5.
+agent implementation, no template vendoring. Those are Phases 2–4.
 
-> **On the enterprise / SaaS overlay:** it is intentionally **absent** from this repo
-> and always will be — the OSS clone never contains the moat. It's built in **Phase 5**
-> as a *separate private repo* mounted into a gitignored `/enterprise` folder for the
-> hosted build only. Phase 1 already installed the seams it plugs into (`@deverse/sandbox`
-> interface, the prompt-resolver concept, `container.ts`'s mount point). Full design:
-> `../../../docs/oss/TYPESCRIPT_OSS_MONOREPO_PLAN.md` §13.
+> **On the private cloud-ops layer:** the open repo is the **whole product** (Apache) —
+> everything a person/team self-hosts, including all themes and all prompts. The only
+> code that is *not* public is the **cloud-operations layer** (multi-tenant Podman/
+> Traefik/EFS orchestration + billing/Stripe + managed-inference proxy) that runs
+> `deverse.app`. That lives in a **separate private repo** (`@deverse/cloud`) which
+> *depends on* the public packages — a one-way dependency, the Vercel/Supabase pattern.
+> It is operational infra (tied to our cloud + secrets), not a withheld product feature,
+> and it's only built when we productionize the hosted SaaS (well after the product).
+> Phase 1 already installed the runtime seam it plugs into (`@deverse/sandbox` interface
+> + `container.ts` mount point). Full design: `../../../docs/oss/TYPESCRIPT_OSS_MONOREPO_PLAN.md`
+> §13/§14.
 
 ---
 
@@ -77,7 +83,7 @@ deverse/
 │  ├─ api/                      # @deverse/api — Hono on Bun
 │  │  └─ src/
 │  │     ├─ index.ts            #   GET / and GET /health (validated via @deverse/contracts)
-│  │     ├─ container.ts        #   composition root; picks the sandbox driver; enterprise mount point
+│  │     ├─ container.ts        #   composition root; picks the sandbox driver; private cloud-ops mount point
 │  │     └─ config/env.ts       #   Zod-validated env (SQLite + local-sandbox defaults)
 │  └─ web/                      # @deverse/web — existing Next.js frontend (as-is)
 │     └─ packages/pathfinder-*  #   nested @deverse/pathfinder-{core,next,swc} (kept)
@@ -93,7 +99,7 @@ deverse/
 ├─ starters/                    # README — the 5 artifact templates (vendored in Phase 3)
 ├─ ref/                         # this document
 ├─ package.json                 # workspaces: apps/*, apps/web/packages/*, packages/*
-├─ turbo.json · justfile · .env.example · .gitignore · README.md · LICENSE (AGPL)
+├─ turbo.json · justfile · .env.example · .gitignore · README.md · LICENSE (Apache 2.0)
 ```
 
 ---
@@ -103,8 +109,8 @@ deverse/
 | Package | Role | Phase 1 state |
 |---|---|---|
 | `@deverse/contracts` | **Shared Zod schemas** = single source of truth for request/response shapes. api validates with them; web/sdk consume the inferred types. Kills front/back drift. | Real: `health`, `project` schemas |
-| `@deverse/sandbox` | **The OSS/SaaS seam.** One `Sandbox` interface; `createSandbox(driver)` returns `SubprocessSandbox` (OSS, local) or throws for `cloud` (lives in the enterprise overlay, absent in OSS). | Interface + local stub + selector |
-| `@deverse/themes` | All 12 theme CSS presets + `manifest.json` + a `registry` that merges `@deverse/themes-premium` *if present* (no-op today — the future paid-tier seam). | Real presets + registry |
+| `@deverse/sandbox` | **The runtime seam.** One `Sandbox` interface; `createSandbox(driver)` returns `SubprocessSandbox` (local, default) or throws for `cloud` (the `CloudSandbox` lives in the private `@deverse/cloud` repo, absent here). | Interface + local stub + selector |
+| `@deverse/themes` | All 12 theme CSS presets + `manifest.json` + a `registry`. All themes are open — no premium/paid tier. | Real presets + registry |
 | `@deverse/agent-core` | The agent brain: LangGraph graph, tools (incl. `scaffold_artifact`), prompts, prompt-resolver. Ports from the backend in Phase 3. | Skeleton |
 | `@deverse/sdk` | Generated typed api client for `web → api`. Generated from the api's OpenAPI (from contracts) in Phase 2. | Stub client (typed `health()`) |
 | `@deverse/typescript-config` | Shared tsconfig bases. `base.json` (publish/NodeNext, from create-turbo) and **`bun.json`** (bundler resolution, `noEmit`, `types: []`) used by all internal Bun packages. | — |
@@ -124,9 +130,9 @@ deverse/
 - The api's `/health` builds its response with `HealthSchema.parse(...)` from
   `@deverse/contracts` — so the api↔contracts wire is proven, using the *same* schema
   web/sdk will consume.
-- `apps/api/container.ts` calls `createSandbox(env.SANDBOX_DRIVER)` — the OSS/SaaS seam
+- `apps/api/container.ts` calls `createSandbox(env.SANDBOX_DRIVER)` — the runtime seam
   is wired before any feature needs it. `local` works; `cloud` intentionally throws
-  (enterprise overlay not present in OSS).
+  (the private `@deverse/cloud` package is not part of this repo).
 - Env is parsed/validated once at boot via Zod (`config/env.ts`).
 
 ---

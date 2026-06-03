@@ -1,10 +1,11 @@
-// The Sandbox contract — the OSS/SaaS runtime seam (plan §6/§7).
+// The Sandbox contract — the runtime seam (plan §6/§7).
 //
 // One interface, two drivers:
-//   - SubprocessSandbox (OSS, default) — runs the generated bun-monorepo workspace
-//     as a host process tree. No containers. SQLite. localhost ports.
-//   - CloudSandbox (SaaS) — Podman + Traefik + EFS + multi-tenant. Lives in the
-//     gitignored `enterprise/` overlay and is loaded only in the hosted build.
+//   - SubprocessSandbox (open, default) — runs the generated bun-monorepo workspace
+//     as a host process tree. No containers. SQLite. localhost ports. Ships here.
+//   - CloudSandbox — Podman + Traefik + EFS + multi-tenant. Lives in the PRIVATE
+//     cloud-ops repo (@deverse/cloud), loaded only in the hosted deployment. It is
+//     operational infra for running deverse.app, not a withheld product feature.
 //
 // api + agent-core depend on THIS interface, never on a concrete driver.
 

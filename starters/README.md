@@ -18,4 +18,5 @@ The agent scaffolds an artifact via `scaffold_artifact(type, name)`: clone templ
 replace `%%NAME%%/%%PORT%%/%%BASE_PATH%%` → `bun install` → start dev server →
 register in `deverse.json`.
 
-> Licensing: starters ship **MIT** (not AGPL) so apps users generate are unencumbered.
+> Licensing: starters ship **MIT** (the rest of the repo is Apache 2.0) so the apps
+> users generate are fully unencumbered.

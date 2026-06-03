@@ -1,7 +1,7 @@
 // @deverse/sandbox — the workspace runtime seam.
 // `createSandbox` is the single place the driver is chosen. The cloud driver is NOT
-// part of the OSS package; it lives in the gitignored enterprise overlay and is only
-// reachable in the hosted build.
+// part of this open repo; it lives in the private cloud-ops package (@deverse/cloud)
+// and is only reachable in the hosted deployment.
 
 import type { Sandbox, SandboxDriver } from "./types";
 import { SubprocessSandbox } from "./local";
@@ -12,8 +12,8 @@ export { SubprocessSandbox } from "./local";
 export function createSandbox(driver: SandboxDriver = "local"): Sandbox {
   if (driver === "cloud") {
     throw new Error(
-      "SANDBOX_DRIVER=cloud requires the @deverse/enterprise overlay, which is not " +
-        "present in the open-source build. Use SANDBOX_DRIVER=local (default).",
+      "SANDBOX_DRIVER=cloud requires the private cloud-ops package (@deverse/cloud), " +
+        "which is not part of the open-source build. Use SANDBOX_DRIVER=local (default).",
     );
   }
   return new SubprocessSandbox();

@@ -1,7 +1,9 @@
 // Composition root — wire dependencies once, at a high level.
-// This is also where the enterprise overlay gets mounted in the hosted build:
-// a dynamic import of "@deverse/enterprise" (absent in OSS) registers billing,
-// audit, oauth, github-app, and the cloud sandbox driver. Stubbed for Phase 1.
+// In the hosted deployment this is also where the PRIVATE cloud-ops layer attaches:
+// a dynamic import of the private "@deverse/cloud" package (which is NOT part of this
+// open-source repo) supplies the multi-tenant cloud sandbox driver + billing. It is
+// operational infra tied to our cloud (the Vercel/Supabase pattern), not a withheld
+// product feature — the open product is fully functional without it. Stubbed for now.
 
 import { createSandbox, type Sandbox } from "@deverse/sandbox";
 import { env } from "./config/env";
