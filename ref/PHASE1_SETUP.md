@@ -44,6 +44,13 @@ NOT done in Phase 1 (by design): no Django logic ported, no Drizzle schema/DB, n
 agent implementation, no template vendoring, no `enterprise/` overlay. Those are
 Phases 2–5.
 
+> **On the enterprise / SaaS overlay:** it is intentionally **absent** from this repo
+> and always will be — the OSS clone never contains the moat. It's built in **Phase 5**
+> as a *separate private repo* mounted into a gitignored `/enterprise` folder for the
+> hosted build only. Phase 1 already installed the seams it plugs into (`@deverse/sandbox`
+> interface, the prompt-resolver concept, `container.ts`'s mount point). Full design:
+> `../../../docs/oss/TYPESCRIPT_OSS_MONOREPO_PLAN.md` §13.
+
 ---
 
 ## 3. How it was built (official scaffolders, not hand-rolled)
