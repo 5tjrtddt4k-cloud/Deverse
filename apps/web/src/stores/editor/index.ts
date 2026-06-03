@@ -1,0 +1,11 @@
+export { EditorEngine, getEditorEngine } from './EditorEngine';
+export { ActionManager } from './ActionManager';
+export { HistoryManager } from './HistoryManager';
+export { CodeManager } from './CodeManager';
+export { ElementsManager, type TextEditState, type TextEditData } from './ElementsManager';
+export { SelectionManager } from './SelectionManager';
+export { DragManager, type DragState } from './DragManager';
+export { FrameManager, type FrameState } from './FrameManager';
+export { SandboxManager, type ConnectionStatus } from './SandboxManager';
+export { ErrorManager, type EditorError, type ErrorSeverity } from './ErrorManager';
+export { EditorProvider, useEditorEngine, getEditorEngineInstance, useErrorManager } from './StoreProvider';

@@ -1,0 +1,21 @@
+{
+  "name": "@deverse/pathfinder-next",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Next.js/Webpack adapter for DEVERSE Pathfinder — Phase 1 (Babel loader, --webpack mode)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --project tsconfig.json && node scripts/bundle-loader.mjs",
+    "dev": "tsc --project tsconfig.json --watch"
+  },
+  "dependencies": {
+    "@deverse/pathfinder-core": "workspace:*"
+  },
+  "peerDependencies": {
+    "webpack": ">=5"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.2"
+  }
+}

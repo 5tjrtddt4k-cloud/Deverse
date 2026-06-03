@@ -1,0 +1,47 @@
+[package]
+name = "pathfinder-swc"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]   # cdylib → .wasm, rlib → enables Rust tests
+
+# ── CRITICAL: swc_core version MUST match the swc_plugin_runner version
+# ── bundled inside the @next/swc binary of the Next.js version you are targeting.
+#
+# To verify: strings the @next/swc-linux-x64-gnu binary and grep for swc_plugin_runner.
+#
+# Next.js 16.1.6 (@next/swc 16.1.6, built 2026-01-27):
+#   swc_plugin_runner = 23.0.0   →   swc_core = 52.x
+#
+# If Next.js is upgraded and the plugin stops working, re-run the verification
+# and update this version + rebuild + re-copy plugin.wasm to user sandboxes.
+[dependencies]
+swc_core = { version = "=52.0.0", features = [
+    "ecma_ast",
+    "ecma_visit",
+    "ecma_utils",
+    "common",
+    "ecma_plugin_transform",
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+swc_core = { version = "=52.0.0", features = [
+    "ecma_ast",
+    "ecma_visit",
+    "ecma_utils",
+    "common",
+    "ecma_parser",
+    "testing",
+    "testing_transform",
+    "swc_ecma_transforms_testing",
+] }
+testing = "19"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "symbols"

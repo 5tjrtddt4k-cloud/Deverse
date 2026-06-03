@@ -1,0 +1,13 @@
+{
+  "name": "@deverse/pathfinder-swc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SWC/Turbopack plugin for DEVERSE Pathfinder — Phase 2 (Rust/Wasm, native Turbopack)",
+  "files": [
+    "plugin.wasm"
+  ],
+  "scripts": {
+    "build": "cargo build --target wasm32-wasip1 --release && cp target/wasm32-wasip1/release/pathfinder_swc.wasm plugin.wasm",
+    "test": "cargo test"
+  }
+}
