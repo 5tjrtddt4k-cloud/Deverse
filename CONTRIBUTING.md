@@ -16,26 +16,25 @@ bun run check-types
 Requires Bun ≥ 1.2 and Node ≥ 18. See `ref/PHASE1_SETUP.md` for the repo layout
 and how the pieces fit together.
 
-## Contributor License Agreement (CLA) — please read
+## Signing off your commits (DCO)
 
-Before we can merge your first pull request, you'll be asked to sign our CLA
-(handled automatically by a bot on the PR — it takes one click).
+We use the [Developer Certificate of Origin](https://developercertificate.org/) —
+a lightweight, one-line sign-off that confirms you wrote (or have the right to
+contribute) the code. No paperwork, no bot account; just add `-s` to your commit:
 
-**Why:** the CLA confirms you have the right to contribute your code and grants
-DEVERSE the right to license it — including the ability to **relicense the
-project in the future** (for example, to a more permissive open-source license).
-Without this, the project could never change its license, because every past
-contributor would have to individually agree. The CLA keeps that door open and
-protects both you and the project.
+```sh
+git commit -s -m "feat(api): add ..."
+```
 
-Signing the CLA does **not** take away your rights to your own code — you keep
-copyright; you grant us a broad license to use and relicense it within DEVERSE.
+This appends a `Signed-off-by: Your Name <you@example.com>` trailer. That's all we
+need. (Apache 2.0 already grants the project the right to use your contribution
+under the same license — Section 5 — so there's no CLA to sign.)
 
 ## License of contributions
 
-- The DEVERSE application (this repository) is licensed under the
-  **Elastic License 2.0** (source-available — see `LICENSE`). Contributions to
-  it are made under those terms via the CLA.
+- The DEVERSE application (this repository) is licensed under the **Apache
+  License 2.0** (see `LICENSE`). By contributing, you agree your contributions are
+  licensed under Apache 2.0 (per its Section 5).
 - The `starters/` templates and generated user output are **MIT** (see
   `starters/LICENSE`). Contributions there are made under MIT.
 

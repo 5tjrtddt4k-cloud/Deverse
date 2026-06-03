@@ -3,12 +3,10 @@
 An AI agent that builds full-stack web apps from a description — and lets you edit
 the result visually, on an infinite canvas, like a design tool.
 
-This repository is the **source-available, all-TypeScript rebuild** of DEVERSE
-(licensed under the Elastic License 2.0 — free to self-host and use; you just can't
-resell it as a hosted service). The product already exists and runs in production
-(originally a Django + Next.js stack); this monorepo re-implements it in one language
-so it can be self-hosted and contributed to. It is **early — the scaffold and skeleton
-are being built now.**
+This repository is the **open-source, all-TypeScript rebuild** of DEVERSE (Apache 2.0).
+The product already exists and runs in production (originally a Django + Next.js stack);
+this monorepo re-implements it in one language so it can be self-hosted and contributed
+to. It is **early — the scaffold and skeleton are being built now.**
 
 ## What it does (target)
 
@@ -60,8 +58,7 @@ being ported from the existing codebase. Not yet usable end to end.
 
 ## License
 
-DEVERSE is **source-available under the [Elastic License 2.0](./LICENSE)** — use,
-modify, and self-host freely (including commercially for your own work); you may not
-offer it to others as a hosted/managed service. The `starters/` templates and the
-**apps DEVERSE generates for you are [MIT](./starters/LICENSE)** — fully yours,
-unencumbered. Contributions require a quick [CLA](./CONTRIBUTING.md).
+DEVERSE is **open source under the [Apache License 2.0](./LICENSE)** — use, modify,
+self-host, and build on it freely. The `starters/` templates and the **apps DEVERSE
+generates for you are [MIT](./starters/LICENSE)** — fully yours, unencumbered.
+Contributions just need a [DCO sign-off](./CONTRIBUTING.md) (`git commit -s`).
