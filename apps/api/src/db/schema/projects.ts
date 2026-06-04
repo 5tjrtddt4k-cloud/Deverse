@@ -45,10 +45,11 @@ export const projects = sqliteTable("projects", {
     .notNull()
     .$defaultFn(() => ({})),
 
-  // null=True, blank=True, default 'django_nextjs'
-  stack_type: text("stack_type", { enum: ["django_nextjs"] }).default(
-    "django_nextjs",
-  ),
+  // null=True, blank=True, default 'django_nextjs'. bun_monorepo is the
+  // artifact-based stack (workspace runtime, Phase 5).
+  stack_type: text("stack_type", {
+    enum: ["django_nextjs", "bun_monorepo"],
+  }).default("django_nextjs"),
 
   // Data project fields (FileField stored as path string).
   data_source_file: text("data_source_file"),
@@ -235,6 +236,9 @@ export const editorFrames = sqliteTable("editor_frames", {
   x: real("x").notNull().default(0),
   y: real("y").notNull().default(0),
   order: integer("order").notNull().default(0),
+  // bun_monorepo: each frame can show a different scaffolded artifact.
+  artifact_id: text("artifact_id"),
+  artifact_url: text("artifact_url"),
   created_at: createdAt(),
   updated_at: updatedAt(),
 });

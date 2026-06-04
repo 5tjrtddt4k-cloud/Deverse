@@ -16,6 +16,8 @@ export function serializeFrame(f: FrameRow) {
     x: f.x,
     y: f.y,
     order: f.order,
+    artifact_id: f.artifact_id,
+    artifact_url: f.artifact_url,
     created_at: f.created_at,
     updated_at: f.updated_at,
   };
