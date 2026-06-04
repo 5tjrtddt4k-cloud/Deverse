@@ -3,6 +3,14 @@ import { HealthSchema } from "@deverse/contracts";
 import { env } from "./config/env";
 import { createContainer } from "./container";
 import { authRoutes } from "./auth/routes";
+import { projectCrud } from "./projects/crud";
+import { editorRoutes } from "./projects/editor-routes";
+import { assetRoutes } from "./projects/assets-routes";
+import { canvasRoutes } from "./projects/canvas-routes";
+import { brandRoutes } from "./projects/brand-routes";
+import { versionControlRoutes } from "./projects/version-control-routes";
+import { githubRoutes } from "./github/routes";
+import { websocket, registerFileWs } from "./files/ws";
 
 const startedAt = Date.now();
 const container = createContainer();
@@ -13,6 +21,22 @@ app.get("/", (c) => c.text("DEVERSE API"));
 
 // Auth — mirrors Django apps/authentications mounted at /api/auth/.
 app.route("/api/auth", authRoutes);
+
+// Projects + editor + assets/canvas/brand + version control (apps/projects).
+// projectCrud carries full /projects/ paths (collection-root trailing slash);
+// the rest mount at /api/projects with /:id/ sub-paths.
+app.route("/api", projectCrud);
+app.route("/api/projects", editorRoutes);
+app.route("/api/projects", assetRoutes);
+app.route("/api/projects", canvasRoutes);
+app.route("/api/projects", brandRoutes);
+app.route("/api/projects", versionControlRoutes);
+
+// GitHub (apps/github) — connection, repos, project-repo, push, OAuth connect.
+app.route("/api/github", githubRoutes);
+
+// File operations WebSocket (apps/files) at /ws/files/:project_id/.
+registerFileWs(app);
 
 // Liveness. The response is validated against the shared @deverse/contracts schema —
 // proving the api ↔ contracts wire (the same schema web/sdk consume).
@@ -30,9 +54,14 @@ app.get("/health", (c) => {
 // before any route uses it.
 void container;
 
+// Exported for tests (importing this module does not start the server — Bun only
+// serves the default export when this file is the entrypoint).
+export { app };
+
 export default {
   port: env.PORT,
   fetch: app.fetch,
+  websocket,
 };
 
 console.log(`[api] listening on http://localhost:${env.PORT} (sandbox=${env.SANDBOX_DRIVER})`);

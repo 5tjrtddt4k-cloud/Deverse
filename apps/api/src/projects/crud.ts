@@ -18,9 +18,12 @@ import { getWorkspacePath } from "../files/utils";
 // Port of ProjectViewSet (apps/projects/views.py) — the data-backed actions.
 // Container lifecycle (recreate/wake/verify/restart) + workspace spawn are
 // Phase 5 (workspace runtime) and are intentionally not implemented here.
+// Mounted at /api (not /api/projects) with explicit /projects/ paths so the
+// collection root resolves to "/api/projects/" with its trailing slash (a
+// sub-app "/" route would drop it). Middleware is scoped to /projects/*.
 export const projectCrud = new Hono<{ Variables: AuthVariables }>();
 
-projectCrud.use("*", requireAuth);
+projectCrud.use("/projects/*", requireAuth);
 
 const FRONTEND_ONLY = new Set(["frontend_only", "data_visualizer", "slides"]);
 
@@ -33,7 +36,7 @@ async function deploymentsFor(projectId: string) {
 }
 
 // GET /api/projects/ — list current user's projects (newest first).
-projectCrud.get("/", async (c) => {
+projectCrud.get("/projects/", async (c) => {
   const user = c.get("user");
   const rows = await db
     .select()
@@ -50,7 +53,7 @@ projectCrud.get("/", async (c) => {
 // NOTE: the Django create also spawns the workspace/agent in a background
 // thread; that's the Phase-5 seam. The project is created with status
 // 'pending' and the same client-facing message.
-projectCrud.post("/", async (c) => {
+projectCrud.post("/projects/", async (c) => {
   const user = c.get("user");
 
   let body: ProjectCreateInput;
@@ -111,14 +114,14 @@ projectCrud.post("/", async (c) => {
 });
 
 // GET /api/projects/{id}/ — retrieve.
-projectCrud.get("/:id/", async (c) => {
+projectCrud.get("/projects/:id/", async (c) => {
   const project = await getOwnedProject(c, c.req.param("id"));
   if (!project) return notFound(c);
   return c.json(serializeProject(project, await deploymentsFor(project.id)));
 });
 
 // GET /api/projects/{id}/status/ — lightweight status for polling.
-projectCrud.get("/:id/status/", async (c) => {
+projectCrud.get("/projects/:id/status/", async (c) => {
   const project = await getOwnedProject(c, c.req.param("id"));
   if (!project) return notFound(c);
   return c.json(
@@ -128,7 +131,7 @@ projectCrud.get("/:id/status/", async (c) => {
 
 // DELETE /api/projects/{id}/ — delete row (cascade) + workspace files.
 // Podman/db/Traefik cleanup is Phase 5.
-projectCrud.delete("/:id/", async (c) => {
+projectCrud.delete("/projects/:id/", async (c) => {
   const project = await getOwnedProject(c, c.req.param("id"));
   if (!project) return notFound(c);
 
