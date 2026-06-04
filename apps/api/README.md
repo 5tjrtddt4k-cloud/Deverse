@@ -38,10 +38,23 @@ link to stdout.
 bun run auth:check    # end-to-end smoke test of the full auth flow
 ```
 
+## Workspace runtime
+
+Projects run as bun-monorepo workspaces via the `@deverse/sandbox` seam (host
+subprocesses locally — no containers). `scaffoldArtifactForProject` (`src/projects/scaffold.ts`)
+wraps the sandbox: it clones a template, starts the dev server, registers it in
+`deverse.json`, and creates the linked canvas frame.
+
+```sh
+bun run scaffold:check   # end-to-end: create workspace → scaffold webapp → serves on
+                         # localhost → canvas frame created (clones + installs; needs network)
+```
+
 ## Test
 
 ```sh
-bun run test          # db:migrate + db:check + auth:check
+bun run test          # db:migrate + db:check + auth:check + projects:check
 ```
 
+`scaffold:check` is intentionally **not** in `test` (it needs network + is slow).
 From the repo root: `bun run test --filter '@deverse/api'`.
