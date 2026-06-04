@@ -12,6 +12,7 @@
     "db:check": "bun run src/db/check.ts",
     "auth:check": "bun run src/auth/check.ts",
     "projects:check": "bun run src/projects/check.ts",
+    "scaffold:check": "bun run src/projects/scaffold-check.ts",
     "test": "bun run db:migrate && bun run db:check && bun run auth:check && bun run projects:check"
   },
   "dependencies": {

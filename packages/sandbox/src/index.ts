@@ -8,6 +8,8 @@ import { SubprocessSandbox } from "./local";
 
 export * from "./types";
 export { SubprocessSandbox } from "./local";
+// Manifest reader for consumers that want to inspect a workspace's deverse.json.
+export { readManifest, type DeverseManifest, type ArtifactEntry } from "./workspace";
 
 export function createSandbox(driver: SandboxDriver = "local"): Sandbox {
   if (driver === "cloud") {
