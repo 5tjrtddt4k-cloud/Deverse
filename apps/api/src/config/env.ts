@@ -38,6 +38,9 @@ const EnvSchema = z.object({
   GITHUB_OAUTH_CLIENT_ID: z.string().default(""),
   GITHUB_OAUTH_CLIENT_SECRET: z.string().default(""),
   GITHUB_OAUTH_REDIRECT_URI: z.string().default(""),
+  // Symmetric key for encrypting stored GitHub tokens at rest. Falls back to
+  // SECRET_KEY when unset (dev). Derived via SHA-256 in github/encryption.ts.
+  GITHUB_TOKEN_ENCRYPTION_KEY: z.string().default(""),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
