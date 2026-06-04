@@ -1,2 +1,7 @@
 # deps
 node_modules/
+
+# local SQLite database (migrations in drizzle/ ARE committed)
+*.db
+*.db-shm
+*.db-wal
