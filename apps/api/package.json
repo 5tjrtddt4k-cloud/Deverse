@@ -9,13 +9,15 @@
     "check-types": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun run src/db/migrate.ts",
-    "db:check": "bun run src/db/check.ts"
+    "db:check": "bun run src/db/check.ts",
+    "auth:check": "bun run src/auth/check.ts"
   },
   "dependencies": {
     "@deverse/contracts": "*",
     "@deverse/sandbox": "*",
     "drizzle-orm": "^0.38.3",
     "hono": "^4.12.23",
+    "jose": "^5.9.6",
     "zod": "^3.24.1"
   },
   "devDependencies": {
