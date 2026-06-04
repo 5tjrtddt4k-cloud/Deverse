@@ -158,6 +158,9 @@
     "packages/sandbox": {
       "name": "@deverse/sandbox",
       "version": "0.0.0",
+      "dependencies": {
+        "@deverse/contracts": "*",
+      },
       "devDependencies": {
         "@deverse/typescript-config": "*",
         "@types/bun": "latest",
