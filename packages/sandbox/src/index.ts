@@ -10,6 +10,12 @@ export * from "./types";
 export { SubprocessSandbox } from "./local";
 // Manifest reader for consumers that want to inspect a workspace's deverse.json.
 export { readManifest, type DeverseManifest, type ArtifactEntry } from "./workspace";
+// Agent-facing workspace state (read_project_context).
+export {
+  getProjectContext,
+  type ProjectContext,
+  type ArtifactContext,
+} from "./context";
 
 export function createSandbox(driver: SandboxDriver = "local"): Sandbox {
   if (driver === "cloud") {
