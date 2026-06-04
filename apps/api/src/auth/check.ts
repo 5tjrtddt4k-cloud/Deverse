@@ -46,7 +46,8 @@ const password = "Sup3rSecret";
 try {
   // 1. health
   let res = await req("/health/");
-  let json = await res.json();
+  // deno-lint-ignore no-explicit-any -- test harness reads dynamic JSON
+  let json: any = await res.json();
   assert(res.status === 200 && json.status === "healthy", "health → healthy");
 
   // 2. register → 201, inactive
