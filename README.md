@@ -57,12 +57,18 @@ Bun · Turborepo · TypeScript · Next.js · Hono · Drizzle (SQLite local / Pos
 
 ```sh
 bun install
-bun run dev        # all apps + packages
+bun run dev          # all apps + packages
 bun run lint
 bun run check-types
+bun run test         # smoke checks across workspaces (turbo fan-out)
+
+# Backend database (apps/api — SQLite locally)
+bun run db:generate  # generate Drizzle migrations from the schema
+bun run db:migrate   # apply migrations
 ```
 
-Requires [Bun](https://bun.sh) ≥ 1.2 and Node ≥ 18.
+Every command runs from the repo root. Scoped to one workspace with a filter, e.g.
+`bun run test --filter '@deverse/api'`. Requires [Bun](https://bun.sh) ≥ 1.2 and Node ≥ 18.
 
 ## Status
 
