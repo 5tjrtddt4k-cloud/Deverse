@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun run src/db/migrate.ts",
     "db:check": "bun run src/db/check.ts",
-    "auth:check": "bun run src/auth/check.ts"
+    "auth:check": "bun run src/auth/check.ts",
+    "test": "bun run db:migrate && bun run db:check && bun run auth:check"
   },
   "dependencies": {
     "@deverse/contracts": "*",
