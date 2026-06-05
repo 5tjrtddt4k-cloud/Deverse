@@ -66,8 +66,13 @@ const cache = new Map<string, string>();
 
 /**
  * Resolve and read the prompt content for an agent given project type and
- * stack. Throws if the resolved path does not exist (e.g. an agent/project
- * combination that has no default prompt.md).
+ * stack.
+ *
+ * Combines get_prompt_path() with the loading semantics of factory.py's
+ * _load_system_prompt(): if the resolved file is missing (e.g. an agent/
+ * project combination with no default prompt.md), it degrades gracefully to
+ * `You are the {agentType} agent.` rather than throwing — matching the
+ * existing runtime behavior.
  */
 export function resolvePrompt(
   agentType: AgentType | string,
@@ -77,7 +82,13 @@ export function resolvePrompt(
   const promptPath = getPromptPath(agentType, projectType, stackType);
   const cached = cache.get(promptPath);
   if (cached !== undefined) return cached;
-  const content = readFileSync(promptPath, "utf-8");
+  let content: string;
+  try {
+    content = readFileSync(promptPath, "utf-8");
+  } catch {
+    console.warn(`Prompt file not found at ${promptPath}, using default.`);
+    return `You are the ${agentType} agent.`;
+  }
   cache.set(promptPath, content);
   return content;
 }
