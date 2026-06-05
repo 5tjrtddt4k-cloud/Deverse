@@ -24,3 +24,5 @@ export {
   type OptimizerProjectType,
   type OptimizerOptions,
 } from "./optimizer-prompt";
+
+export { getSketchInterpreterSystemPrompt } from "./sketch-prompt";
