@@ -1,5 +1,8 @@
 {
   "extends": "@deverse/typescript-config/bun.json",
+  "compilerOptions": {
+    "types": ["bun"]
+  },
   "include": ["src"],
   "exclude": ["node_modules", "dist"]
 }
