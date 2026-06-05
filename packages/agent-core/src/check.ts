@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getPromptPath, resolvePrompt } from "./prompt-resolver";
+import { getOptimizerSystemPrompt } from "./optimizer-prompt";
 
 // Fast, no-network checks for the prompt resolver: verify the lookup order
 // (stack → project_type → default) and that every shipped agent/project-type
@@ -54,6 +55,14 @@ ok(
 ok(resolvePrompt("backend").trim().length > 0, "backend resolves to its legacy default prompt");
 ok(resolvePrompt("frontend").trim().length > 0, "frontend resolves to its legacy default prompt");
 
+// 2b. Missing file degrades gracefully (mirrors _load_system_prompt), e.g.
+//     web_builder has no top-level prompt.md, so an unknown project type has
+//     no file to resolve.
+ok(
+  resolvePrompt("web_builder", "nonexistent_type") === "You are the web_builder agent.",
+  "missing prompt file degrades to default sentence",
+);
+
 // 3. Default project_type is full_stack_app (matches the Python signature).
 ok(
   rel(getPromptPath("planner")) === path.join("planner", "full_stack_app", "prompt.md"),
@@ -67,5 +76,23 @@ ok(
     path.join("web_builder", "full_stack_app", "prompt.md"),
   "stack_type with no stack subdir falls through to project-type level",
 );
+
+// 5. Optimizer prompt (template-fill, project-type-aware) — parity with
+//    optimizer.py: placeholders are filled, sections swap per project type /
+//    theme / image context, and no `{placeholder}` tokens leak through.
+const fsApp = getOptimizerSystemPrompt("full_stack_app");
+ok(fsApp.includes("Full-Stack Web Application"), "optimizer full_stack_app uses full-stack type label");
+ok(fsApp.includes("USER ROLES") && fsApp.includes("KEY DATA ENTITIES"), "optimizer full_stack_app uses roles + entities sections");
+ok(!/\{[a-z_]+\}/.test(fsApp), "optimizer leaves no unfilled {placeholder} tokens");
+
+const feOnly = getOptimizerSystemPrompt("frontend_only");
+ok(feOnly.includes("Frontend-Only Website"), "optimizer frontend_only uses frontend type label");
+ok(feOnly.includes("TARGET AUDIENCE") && feOnly.includes("CONTENT AND DATA"), "optimizer frontend_only swaps to audience + content sections");
+
+ok(getOptimizerSystemPrompt("full_stack_app").includes("DESIGN AND AESTHETICS"), "optimizer (no theme) includes the design/aesthetics section");
+ok(getOptimizerSystemPrompt("full_stack_app", { themeActive: true }).includes("LAYOUT AND STRUCTURE"), "optimizer (theme active) swaps to layout-only section");
+ok(!getOptimizerSystemPrompt("full_stack_app").includes("REFERENCE IMAGE INSTRUCTIONS"), "optimizer omits image section when no image context");
+ok(getOptimizerSystemPrompt("full_stack_app", { imageContext: "a dashboard" }).includes("COMPONENT-BY-COMPONENT"), "optimizer (image, no theme) injects component extraction instructions");
+ok(getOptimizerSystemPrompt("full_stack_app", { themeActive: true, imageContext: "a dashboard" }).includes("LAYOUT AND STRUCTURE ONLY"), "optimizer (image + theme) injects layout-only extraction");
 
 console.log(`\n✓ all ${passed} agent-core prompt-resolver checks passed`);
