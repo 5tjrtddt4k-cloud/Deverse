@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getPromptPath, resolvePrompt } from "./prompt-resolver";
 import { getOptimizerSystemPrompt } from "./optimizer-prompt";
+import { getSketchInterpreterSystemPrompt } from "./sketch-prompt";
 
 // Fast, no-network checks for the prompt resolver: verify the lookup order
 // (stack → project_type → default) and that every shipped agent/project-type
@@ -94,5 +95,15 @@ ok(getOptimizerSystemPrompt("full_stack_app", { themeActive: true }).includes("L
 ok(!getOptimizerSystemPrompt("full_stack_app").includes("REFERENCE IMAGE INSTRUCTIONS"), "optimizer omits image section when no image context");
 ok(getOptimizerSystemPrompt("full_stack_app", { imageContext: "a dashboard" }).includes("COMPONENT-BY-COMPONENT"), "optimizer (image, no theme) injects component extraction instructions");
 ok(getOptimizerSystemPrompt("full_stack_app", { themeActive: true, imageContext: "a dashboard" }).includes("LAYOUT AND STRUCTURE ONLY"), "optimizer (image + theme) injects layout-only extraction");
+
+// 6. Sketch-interpreter prompt — base content + the context-append behavior.
+const sketchBase = getSketchInterpreterSystemPrompt();
+ok(sketchBase.startsWith("You are a UI/UX design interpreter."), "sketch interpreter returns the base prompt");
+ok(!sketchBase.includes("Additional context from the user:"), "sketch interpreter omits context line when none given");
+const sketchCtx = getSketchInterpreterSystemPrompt("dark mode, mobile-first");
+ok(
+  sketchCtx === `${sketchBase}\n\nAdditional context from the user: dark mode, mobile-first`,
+  "sketch interpreter appends user context",
+);
 
 console.log(`\n✓ all ${passed} agent-core prompt-resolver checks passed`);
