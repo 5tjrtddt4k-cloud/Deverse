@@ -18,3 +18,9 @@ export {
   type AgentType,
   type ProjectType,
 } from "./prompt-resolver";
+
+export {
+  getOptimizerSystemPrompt,
+  type OptimizerProjectType,
+  type OptimizerOptions,
+} from "./optimizer-prompt";
