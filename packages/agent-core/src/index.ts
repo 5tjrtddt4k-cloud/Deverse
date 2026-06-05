@@ -7,7 +7,14 @@
 //   - prompts/{full_stack_app,frontend_only,...}           -> src/prompts/*
 //   - utils/prompt_resolver.py                             -> src/prompt-resolver.ts
 //
-// Built on @langchain/langgraph (JS). Empty for now — the walking skeleton only
-// needs this slot to exist so Phase 3 drops straight in.
+// Built on @langchain/langgraph (JS). The prompts + resolver land first; the
+// graph and tools drop into the slots above.
 
 export const AGENT_CORE_VERSION = "0.0.0";
+
+export {
+  getPromptPath,
+  resolvePrompt,
+  type AgentType,
+  type ProjectType,
+} from "./prompt-resolver";
