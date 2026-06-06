@@ -8,7 +8,7 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
-    "test": "bun run src/check.ts"
+    "test": "bun run src/check.ts && bun run src/check-agents.ts"
   },
   "dependencies": {
     "@deverse/contracts": "*",
