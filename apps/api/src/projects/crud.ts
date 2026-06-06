@@ -1,6 +1,9 @@
 import { Hono } from "hono";
+import { streamSSE } from "hono/streaming";
 import { rm } from "node:fs/promises";
 import { eq, desc } from "drizzle-orm";
+import { SystemMessage, HumanMessage } from "@langchain/core/messages";
+import { getConfiguredModel, getOptimizerSystemPrompt } from "@deverse/agent-core";
 import { db } from "../db/client";
 import { projects, projectDeployments } from "../db/schema";
 import { requireAuth, type AuthVariables } from "../auth/middleware";
@@ -47,6 +50,83 @@ projectCrud.get("/projects/", async (c) => {
   const out = [];
   for (const p of rows) out.push(serializeProject(p, await deploymentsFor(p.id)));
   return c.json(out);
+});
+
+// POST /api/projects/optimize-prompt/ — stream an AI-optimized spec.
+// Port of OptimizePromptView. SSE token stream: `data: {"token"|"done"|"error"}`.
+// Registered before /projects/:id/ so "optimize-prompt" isn't read as an id.
+const OPTIMIZER_TYPES = new Set(["full_stack_app", "frontend_only", "data_visualizer", "slides"]);
+
+projectCrud.post("/projects/optimize-prompt/", async (c) => {
+  const ctype = c.req.header("content-type") ?? "";
+  let rawPrompt = "";
+  let projectType = "full_stack_app";
+  let themeId = "";
+  const imageBlocks: Array<Record<string, unknown>> = [];
+
+  if (ctype.includes("application/json")) {
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    rawPrompt = String(body.raw_prompt ?? "").trim();
+    projectType = String(body.project_type ?? "full_stack_app");
+    themeId = String(body.theme_id ?? "").trim();
+  } else {
+    const body = await c.req.parseBody({ all: true }).catch(() => ({}) as Record<string, unknown>);
+    rawPrompt = String(body.raw_prompt ?? "").trim();
+    projectType = String(body.project_type ?? "full_stack_app");
+    themeId = String(body.theme_id ?? "").trim();
+    const imgs = body.images;
+    const files = (Array.isArray(imgs) ? imgs : imgs ? [imgs] : []).filter(
+      (f): f is File => f instanceof File,
+    );
+    for (const f of files.slice(0, 5)) {
+      const b64 = Buffer.from(await f.arrayBuffer()).toString("base64");
+      const mime = f.type || "image/png";
+      imageBlocks.push({ type: "image_url", image_url: { url: `data:${mime};base64,${b64}` } });
+    }
+  }
+
+  if (!rawPrompt) return c.json({ detail: "raw_prompt is required." }, 400);
+  if (!OPTIMIZER_TYPES.has(projectType)) {
+    return c.json(
+      { detail: "project_type must be one of: full_stack_app, frontend_only, data_visualizer, slides." },
+      400,
+    );
+  }
+
+  const systemPrompt = getOptimizerSystemPrompt(projectType, {
+    themeActive: Boolean(themeId),
+    imageContext: imageBlocks.length ? `${imageBlocks.length} reference image(s) attached.` : "",
+  });
+  const model = await getConfiguredModel("optimizer");
+  const human = imageBlocks.length
+    ? new HumanMessage({ content: [{ type: "text", text: rawPrompt }, ...imageBlocks] as never })
+    : new HumanMessage(rawPrompt);
+
+  return streamSSE(c, async (stream) => {
+    try {
+      const tokenStream = await model.stream([new SystemMessage(systemPrompt), human]);
+      for await (const chunk of tokenStream) {
+        const text =
+          typeof chunk.content === "string"
+            ? chunk.content
+            : Array.isArray(chunk.content)
+              ? chunk.content
+                  .map((b: unknown) =>
+                    b && typeof b === "object" && (b as Record<string, unknown>).type === "text"
+                      ? String((b as Record<string, unknown>).text ?? "")
+                      : "",
+                  )
+                  .join("")
+              : "";
+        if (text) await stream.writeSSE({ data: JSON.stringify({ token: text }) });
+      }
+      await stream.writeSSE({ data: JSON.stringify({ done: true }) });
+    } catch (err) {
+      await stream.writeSSE({
+        data: JSON.stringify({ error: err instanceof Error ? err.message : "Optimization failed." }),
+      });
+    }
+  });
 });
 
 // POST /api/projects/ — create a project + allocate ports + editor config.
