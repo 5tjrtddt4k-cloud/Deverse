@@ -115,6 +115,7 @@ export interface ProjectCreateInput {
   stack_type?: unknown;
   theme_id?: unknown;
   theme_config?: unknown;
+  data_schema?: unknown; // frontend field name (multipart JSON string)
   data_schema_cache?: unknown;
   data_source_file?: unknown;
   skip_agent?: unknown;
@@ -206,6 +207,18 @@ export function validateProjectCreate(
     };
   }
 
+  // The frontend posts the analyzed schema as `data_schema` (a JSON string in
+  // multipart). Accept that (and the legacy data_schema_cache) → data_schema_cache.
+  let dataSchemaCache: unknown = body.data_schema_cache ?? null;
+  if (body.data_schema != null && body.data_schema !== "") {
+    dataSchemaCache =
+      typeof body.data_schema === "string"
+        ? (() => {
+            try { return JSON.parse(body.data_schema as string); } catch { return null; }
+          })()
+        : body.data_schema;
+  }
+
   return {
     ok: true,
     data: {
@@ -215,7 +228,7 @@ export function validateProjectCreate(
       stack_type,
       theme_id: themeId,
       theme_config: themeConfig,
-      data_schema_cache: body.data_schema_cache ?? null,
+      data_schema_cache: dataSchemaCache,
     },
   };
 }

@@ -18,6 +18,7 @@ import { getOrCreateEditorConfig } from "./editor";
 import { getOwnedProject, notFound } from "./owner";
 import { getWorkspacePath } from "../files/utils";
 import { dispatchWorkspaceBuild } from "./workspace-pipeline";
+import { saveUploadedDataFile } from "../data-import/workspace-data";
 
 // Port of ProjectViewSet (apps/projects/views.py) — the data-backed actions.
 // Container lifecycle (recreate/wake/verify/restart) + workspace spawn are
@@ -176,6 +177,14 @@ projectCrud.post("/projects/", async (c) => {
     .set({ backend_port: backendPort, frontend_port: frontendPort })
     .where(eq(projects.id, project.id))
     .returning();
+
+  // Persist the uploaded dataset (data_visualizer/slides) so the pipeline can
+  // write frontend/data/<sheet>.json before the initial build (9a + 9c).
+  const rawFile = (body as { data_source_file?: unknown }).data_source_file;
+  if (rawFile instanceof File) {
+    const srcPath = await saveUploadedDataFile(project.id, rawFile);
+    await db.update(projects).set({ data_source_file: srcPath }).where(eq(projects.id, project.id));
+  }
 
   // Auto-create editor config + default Desktop frame (Django post_save signal).
   await getOrCreateEditorConfig(project.id);

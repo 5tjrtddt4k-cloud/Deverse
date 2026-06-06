@@ -12,6 +12,7 @@ import { db } from "../db/client";
 import { projects } from "../db/schema";
 import { env } from "../config/env";
 import { startAgent } from "../agents";
+import { writeWorkspaceDataFromFile } from "../data-import/workspace-data";
 
 const sandbox = createSandbox(env.SANDBOX_DRIVER);
 
@@ -61,6 +62,13 @@ export function dispatchWorkspaceBuild(projectId: string, userId: string): void 
         progress: 90,
         current_step: "Starting services…",
       });
+
+      // For data projects: write frontend/data/<sheet>.json from the uploaded
+      // file so the initial build has real data to render against (9c).
+      const row = await db.query.projects.findFirst({ where: eq(projects.id, projectId) });
+      if (row?.data_source_file) {
+        await writeWorkspaceDataFromFile(projectId, row.data_source_file).catch(() => 0);
+      }
 
       await setStatus(projectId, {
         status: "ready",

@@ -10,6 +10,7 @@ import { canvasRoutes } from "./projects/canvas-routes";
 import { brandRoutes } from "./projects/brand-routes";
 import { versionControlRoutes } from "./projects/version-control-routes";
 import { lifecycleRoutes } from "./projects/lifecycle-routes";
+import { dataRoutes, projectDataRoutes } from "./data-import/routes";
 import { githubRoutes } from "./github/routes";
 import { agentRoutes, markCrashedProjectsAsPaused } from "./agents";
 import { billingRoutes } from "./billing/routes";
@@ -35,6 +36,10 @@ app.route("/api/projects", canvasRoutes);
 app.route("/api/projects", brandRoutes);
 app.route("/api/projects", versionControlRoutes);
 app.route("/api/projects", lifecycleRoutes);
+app.route("/api/projects", projectDataRoutes);
+
+// Data import (apps/data_import) — upload/preview + dataset replacement.
+app.route("/api/data", dataRoutes);
 
 // GitHub (apps/github) — connection, repos, project-repo, push, OAuth connect.
 app.route("/api/github", githubRoutes);
