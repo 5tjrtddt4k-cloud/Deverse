@@ -1,11 +1,13 @@
 // Port of apps/agents/tools/orchestrator_tool.py (feat/bun-monorepo).
-// invoke_planning_agent, spawn_phase_executor, concurrent_phase_executor, get_project_structure.
+// invoke_planning_agent, spawn_phase_executor, get_project_structure.
 // Also: _getAgentConfig, _invokeAgent helpers.
 //
 // Multi-agent pattern: each sub-agent is created via createAgent (NOT a StateGraph).
 // Agents-as-tools: spawn the sub-agent synchronously (await .invoke), then return the result.
 // HITL: if .invoke returns {__interrupt__:[...]}, re-interrupt() to bubble up to the orchestrator.
-// concurrent_phase_executor uses Promise.all (JS event loop is already concurrent).
+//
+// NOTE: Python's concurrent_phase_executor (parallel backend+frontend) is intentionally
+// dropped — those legacy django_nextjs agents are unreachable in the bun_monorepo OSS build.
 
 import { tool } from "@langchain/core/tools";
 import type { ToolRuntime } from "@langchain/core/tools";
@@ -43,8 +45,7 @@ async function getBuilderAgent(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any> {
   const { createPlannerAgent, createWebBuilder, createApiBuilder,
-    createDashboardBuilder, createSlidesBuilder, createCoderAgent,
-    createBackendAgent, createFrontendAgent } = await import("../graph/builders.js");
+    createDashboardBuilder, createSlidesBuilder, createCoderAgent } = await import("../graph/builders.js");
   // Cast to ProjectType — the factory's resolvePrompt gracefully falls back for unknown types
   const pt = projectType as import("../prompt-resolver.js").ProjectType;
   const st = stackType ?? undefined;
@@ -55,8 +56,6 @@ async function getBuilderAgent(
     case "dashboard_builder": return createDashboardBuilder(pt, st);
     case "slides_builder": return createSlidesBuilder(pt, st);
     case "coder": return createCoderAgent(pt, st);
-    case "backend": return createBackendAgent(pt, st);
-    case "frontend": return createFrontendAgent(pt, st);
     default: throw new Error(`Unknown agent_type '${agentType}'`);
   }
 }
@@ -484,8 +483,7 @@ export const invokePlanningAgent = tool(
   },
 );
 
-// ── spawnPhaseCore (the shared body extracted from spawn_phase_executor) ───────
-// Mirrors Python's spawn_phase_executor.func bypass via concurrent_phase_executor.
+// ── spawnPhaseCore (the shared body of spawn_phase_executor) ──────────────────
 
 async function spawnPhaseCore({
   phase_name, agent_type, task_ids, display_title = "", instructions = "",
@@ -522,10 +520,10 @@ async function spawnPhaseCore({
   };
   publishFn ? publishFn(startEvent) : void startEvent;
 
-  // Resolve context files
+  // Resolve context files. coder works across all artifacts; api_builder needs
+  // the API spec; the visual builders (web/dashboard/slides) want the UI design too.
   const defaultFiles = (() => {
-    if (agent_type.toLowerCase() === "backend") return ["API_SPEC.md", "Overview.md"];
-    if (agent_type.toLowerCase() === "coder") return ["UI_SPECS.md", "API_SPEC.md", "Overview.md", "ui_design_system.md"];
+    if (agent_type.toLowerCase() === "api_builder") return ["API_SPEC.md", "Overview.md"];
     return ["UI_SPECS.md", "API_SPEC.md", "Overview.md", "ui_design_system.md"];
   })();
   const files = context_files ?? defaultFiles;
@@ -707,99 +705,11 @@ export const spawnPhaseExecutor = tool(
   },
 );
 
-// ── concurrent_phase_executor ─────────────────────────────────────────────────
-
-export const concurrentPhaseExecutor = tool(
-  async (
-    {
-      phase_name, backend_task_ids, frontend_task_ids,
-      backend_instructions = "", frontend_instructions = "",
-      backend_context_files, frontend_context_files,
-      backend_display_title = "", frontend_display_title = "",
-    }: {
-      phase_name: string;
-      backend_task_ids: string[]; frontend_task_ids: string[];
-      backend_instructions?: string; frontend_instructions?: string;
-      backend_context_files?: string[]; frontend_context_files?: string[];
-      backend_display_title?: string; frontend_display_title?: string;
-    },
-    runtime: RT,
-  ) => {
-    const ctx = runtime?.context;
-    if (!ctx) return AgentToolResult.error("No project context.", "NO_CONTEXT").toString();
-
-    // Flatten IDs
-    const flatIds = (ids: string[]): string[] => {
-      const out: string[] = [];
-      for (const i of ids) Array.isArray(i) ? out.push(...i.map(String)) : out.push(String(i));
-      return out;
-    };
-
-    const bIds = flatIds(backend_task_ids);
-    const fIds = flatIds(frontend_task_ids);
-    const bCtxFiles = backend_context_files ?? ["API_SPEC.md", "Overview.md"];
-    const fCtxFiles = frontend_context_files ?? ["UI_SPECS.md", "API_SPEC.md", "Overview.md", "ui_design_system.md"];
-
-    const TIMEOUT_MS = 30 * 60 * 1000;
-
-    try {
-      const [backendResult, frontendResult] = await Promise.race([
-        Promise.all([
-          spawnPhaseCore({
-            phase_name, agent_type: "backend", task_ids: bIds,
-            instructions: backend_instructions, context_files: bCtxFiles,
-            display_title: backend_display_title || phase_name, ctx,
-          }),
-          spawnPhaseCore({
-            phase_name, agent_type: "frontend", task_ids: fIds,
-            instructions: frontend_instructions, context_files: fCtxFiles,
-            display_title: frontend_display_title || phase_name, ctx,
-          }),
-        ]),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("CONCURRENT_TIMEOUT")), TIMEOUT_MS),
-        ),
-      ]);
-
-      const failed: string[] = [];
-      if (backendResult instanceof AgentToolResult && !backendResult.success)
-        failed.push(`Backend: ${backendResult.error_message}`);
-      if (frontendResult instanceof AgentToolResult && !frontendResult.success)
-        failed.push(`Frontend: ${frontendResult.error_message}`);
-
-      if (failed.length)
-        return AgentToolResult.error("Phase partially failed:\n" + failed.join("\n"), "PHASE_PARTIAL_FAILURE").toString();
-
-      return (
-        `✅ CONCURRENT EXECUTION COMPLETE: ${phase_name}\n` +
-        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-        `BACKEND RESULT:\n${String(backendResult)}\n` +
-        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-        `FRONTEND RESULT:\n${String(frontendResult)}\n`
-      );
-    } catch (e) {
-      const msg = String(e);
-      if (msg.includes("CONCURRENT_TIMEOUT"))
-        return AgentToolResult.error("Concurrent phase execution timed out after 30 minutes.", "CONCURRENT_TIMEOUT").toString();
-      return AgentToolResult.error(`Concurrent execution failed: ${msg}`, "CONCURRENT_EXEC_ERROR").toString();
-    }
-  },
-  {
-    name: "concurrent_phase_executor",
-    description: "Execute backend and frontend phases CONCURRENTLY (in parallel). Use for legacy django_nextjs projects.",
-    schema: z.object({
-      phase_name: z.string(),
-      backend_task_ids: z.array(z.string()),
-      frontend_task_ids: z.array(z.string()),
-      backend_instructions: z.string().optional(),
-      frontend_instructions: z.string().optional(),
-      backend_context_files: z.array(z.string()).optional(),
-      frontend_context_files: z.array(z.string()).optional(),
-      backend_display_title: z.string().optional(),
-      frontend_display_title: z.string().optional(),
-    }),
-  },
-);
+// NOTE: concurrent_phase_executor (Python) was removed. It only ever spawned the
+// legacy django_nextjs `backend`/`frontend` agents, which are unreachable here:
+// the contract pins stack_type to "bun_monorepo" and the sandbox only scaffolds
+// bun-monorepo workspaces. bun_monorepo routes one artifact type per phase via
+// spawn_phase_executor (sequential), so there is nothing to parallelise.
 
 // ── ORCHESTRATOR_TOOLS ────────────────────────────────────────────────────────
 
@@ -807,7 +717,6 @@ export const ORCHESTRATOR_TOOLS = [
   invokePlanningAgent,
   getProjectStructure,
   spawnPhaseExecutor,
-  concurrentPhaseExecutor,
   think,
   ...FILESYSTEM_TOOLS,
   updateTaskStatus,

@@ -1,9 +1,12 @@
-// Port of all agent constructors (feat/bun-monorepo):
+// Port of the bun_monorepo agent constructors (feat/bun-monorepo):
 //   orchestrator, planner, web_builder, api_builder, dashboard_builder,
-//   slides_builder, coder, backend (legacy), frontend (legacy).
+//   slides_builder, coder.
+//
+// The legacy django_nextjs `backend`/`frontend` agents are intentionally NOT
+// ported: the contract pins stack_type to "bun_monorepo" and the sandbox only
+// scaffolds bun-monorepo workspaces, so they are unreachable in the OSS build.
 //
 // Each follows the same pattern as the Python create_*_agent() functions.
-// createOrchestrator is also exported here to avoid a separate file.
 
 import type { ProjectType } from "../prompt-resolver.js";
 import { createDeverseAgent } from "./factory.js";
@@ -17,8 +20,13 @@ import { think } from "../tools/common.js";
 import {
   ORCHESTRATOR_TOOLS,
   spawnPhaseExecutor,
-  concurrentPhaseExecutor,
 } from "../tools/orchestrator.js";
+
+// Shared builder tool set (filesystem + code + task + workspace + sub-phase spawn).
+const BUILDER_TOOLS = [
+  ...FILESYSTEM_TOOLS, ...CODE_TOOLS, ...TASK_TOOLS, ...WORKSPACE_TOOLS,
+  spawnPhaseExecutor,
+];
 
 // ── orchestrator ──────────────────────────────────────────────────────────────
 
@@ -67,10 +75,7 @@ export async function createWebBuilder(
 ) {
   return createDeverseAgent({
     agentType: "web_builder",
-    tools: [
-      ...FILESYSTEM_TOOLS, ...CODE_TOOLS, ...TASK_TOOLS, ...WORKSPACE_TOOLS,
-      spawnPhaseExecutor, concurrentPhaseExecutor,
-    ],
+    tools: BUILDER_TOOLS,
     projectType,
     stackType,
     includePiiProtection: false,
@@ -83,10 +88,7 @@ export async function createApiBuilder(
 ) {
   return createDeverseAgent({
     agentType: "api_builder",
-    tools: [
-      ...FILESYSTEM_TOOLS, ...CODE_TOOLS, ...TASK_TOOLS, ...WORKSPACE_TOOLS,
-      spawnPhaseExecutor, concurrentPhaseExecutor,
-    ],
+    tools: BUILDER_TOOLS,
     projectType,
     stackType,
     includePiiProtection: false,
@@ -99,10 +101,7 @@ export async function createDashboardBuilder(
 ) {
   return createDeverseAgent({
     agentType: "dashboard_builder",
-    tools: [
-      ...FILESYSTEM_TOOLS, ...CODE_TOOLS, ...TASK_TOOLS, ...WORKSPACE_TOOLS,
-      spawnPhaseExecutor, concurrentPhaseExecutor,
-    ],
+    tools: BUILDER_TOOLS,
     projectType,
     stackType,
     includePiiProtection: false,
@@ -115,54 +114,22 @@ export async function createSlidesBuilder(
 ) {
   return createDeverseAgent({
     agentType: "slides_builder",
-    tools: [
-      ...FILESYSTEM_TOOLS, ...CODE_TOOLS, ...TASK_TOOLS, ...WORKSPACE_TOOLS,
-      spawnPhaseExecutor, concurrentPhaseExecutor,
-    ],
+    tools: BUILDER_TOOLS,
     projectType,
     stackType,
     includePiiProtection: false,
   });
 }
 
+// coder — the Phase-1 scaffolder (SETUP-xx tasks). Calls scaffold_artifact to
+// create the initial workspace artifacts, then can build across them.
 export async function createCoderAgent(
   projectType: ProjectType = "full_stack_app",
   stackType?: string,
 ) {
   return createDeverseAgent({
     agentType: "coder",
-    tools: [
-      ...FILESYSTEM_TOOLS, ...CODE_TOOLS, ...TASK_TOOLS, ...WORKSPACE_TOOLS,
-      spawnPhaseExecutor, concurrentPhaseExecutor,
-    ],
-    projectType,
-    stackType,
-    includePiiProtection: false,
-  });
-}
-
-// ── legacy django_nextjs builders ─────────────────────────────────────────────
-
-export async function createBackendAgent(
-  projectType: ProjectType = "full_stack_app",
-  stackType?: string,
-) {
-  return createDeverseAgent({
-    agentType: "backend",
-    tools: [...FILESYSTEM_TOOLS, ...CODE_TOOLS, ...TASK_TOOLS],
-    projectType,
-    stackType,
-    includePiiProtection: false,
-  });
-}
-
-export async function createFrontendAgent(
-  projectType: ProjectType = "full_stack_app",
-  stackType?: string,
-) {
-  return createDeverseAgent({
-    agentType: "frontend",
-    tools: [...FILESYSTEM_TOOLS, ...CODE_TOOLS, ...TASK_TOOLS],
+    tools: BUILDER_TOOLS,
     projectType,
     stackType,
     includePiiProtection: false,

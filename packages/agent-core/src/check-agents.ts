@@ -98,13 +98,13 @@ ok(TASK_TOOLS.length === 2, `TASK_TOOLS has 2 tools, got ${TASK_TOOLS.length}`);
 ok(CODE_TOOLS.length === 1, `CODE_TOOLS has 1 tool (run_bash), got ${CODE_TOOLS.length}`);
 ok(WORKSPACE_TOOLS.length === 2, `WORKSPACE_TOOLS has 2 tools, got ${WORKSPACE_TOOLS.length}`);
 ok(PLANNER_CLARIFICATION_TOOLS.length === 1, `PLANNER_CLARIFICATION_TOOLS has 1 tool, got ${PLANNER_CLARIFICATION_TOOLS.length}`);
-ok(ORCHESTRATOR_TOOLS.length >= 14, `ORCHESTRATOR_TOOLS has ≥14 tools, got ${ORCHESTRATOR_TOOLS.length}`);
+ok(ORCHESTRATOR_TOOLS.length === 16, `ORCHESTRATOR_TOOLS has 16 tools, got ${ORCHESTRATOR_TOOLS.length}`);
 
 // 9. Tool names are correct
 const orchToolNames = ORCHESTRATOR_TOOLS.map(t => (t as { name?: string }).name ?? "?");
 ok(orchToolNames.includes("invoke_planning_agent"), "ORCHESTRATOR_TOOLS includes invoke_planning_agent");
 ok(orchToolNames.includes("spawn_phase_executor"), "ORCHESTRATOR_TOOLS includes spawn_phase_executor");
-ok(orchToolNames.includes("concurrent_phase_executor"), "ORCHESTRATOR_TOOLS includes concurrent_phase_executor");
+ok(!orchToolNames.includes("concurrent_phase_executor"), "ORCHESTRATOR_TOOLS excludes concurrent_phase_executor (legacy django_nextjs only)");
 ok(orchToolNames.includes("think"), "ORCHESTRATOR_TOOLS includes think");
 ok(orchToolNames.includes("list_files"), "ORCHESTRATOR_TOOLS includes list_files");
 ok(orchToolNames.includes("scaffold_artifact"), "ORCHESTRATOR_TOOLS includes scaffold_artifact");
@@ -112,5 +112,15 @@ ok(orchToolNames.includes("scaffold_artifact"), "ORCHESTRATOR_TOOLS includes sca
 // 10. think tool
 const thinkResult = await (think as unknown as { invoke: (x: unknown) => Promise<string> }).invoke({ thought: "test" });
 ok(typeof thinkResult === "string" && thinkResult.includes("Thought recorded"), "think tool returns expected string");
+
+// 11. Legacy django_nextjs agents are NOT exported (bun_monorepo only)
+const builders = await import("./graph/builders.js");
+const builderExports = Object.keys(builders);
+ok(builderExports.includes("createCoderAgent"), "builders exports createCoderAgent (the scaffolder)");
+ok(!builderExports.includes("createBackendAgent"), "builders does NOT export createBackendAgent (legacy)");
+ok(!builderExports.includes("createFrontendAgent"), "builders does NOT export createFrontendAgent (legacy)");
+for (const b of ["createOrchestrator", "createPlannerAgent", "createWebBuilder", "createApiBuilder", "createDashboardBuilder", "createSlidesBuilder"]) {
+  ok(builderExports.includes(b), `builders exports ${b}`);
+}
 
 console.log(`\n✓ all ${passed} agent-core phase-7 checks passed`);

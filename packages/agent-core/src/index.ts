@@ -66,7 +66,6 @@ export {
   ORCHESTRATOR_TOOLS,
   invokePlanningAgent,
   spawnPhaseExecutor,
-  concurrentPhaseExecutor,
   getProjectStructure,
 } from "./tools/orchestrator.js";
 
@@ -80,6 +79,4 @@ export {
   createDashboardBuilder,
   createSlidesBuilder,
   createCoderAgent,
-  createBackendAgent,
-  createFrontendAgent,
 } from "./graph/builders.js";
