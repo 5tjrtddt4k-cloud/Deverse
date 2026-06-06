@@ -6,7 +6,7 @@ import { editorFrames, projectDeployments } from "../db/schema";
 import { env } from "../config/env";
 import { getOrCreateEditorConfig } from "./editor";
 import { serializeFrame } from "./editor";
-import { publishToProject } from "../agents/session";
+import { publishToProject } from "../agents";
 
 // Application-side orchestration over the pure @deverse/sandbox runtime seam.
 // The sandbox clones/installs/starts the artifact + writes deverse.json; here we

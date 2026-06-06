@@ -10,8 +10,7 @@ import { canvasRoutes } from "./projects/canvas-routes";
 import { brandRoutes } from "./projects/brand-routes";
 import { versionControlRoutes } from "./projects/version-control-routes";
 import { githubRoutes } from "./github/routes";
-import { agentRoutes } from "./agents/routes";
-import { markCrashedProjectsAsPaused } from "./agents/crash-recovery";
+import { agentRoutes, markCrashedProjectsAsPaused } from "./agents";
 import { websocket, registerFileWs } from "./files/ws";
 
 const startedAt = Date.now();
