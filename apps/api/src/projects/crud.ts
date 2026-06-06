@@ -222,6 +222,23 @@ projectCrud.get("/projects/:id/status/", async (c) => {
   );
 });
 
+// POST /api/projects/{id}/ai/generate/ — RETIRED (no silent 404).
+// The old visual-editor "generate code" endpoint (apps/projects/ai_views.py) was
+// removed from the production spec (feat/bun-monorepo) and superseded by the
+// agent chat. The frontend's lib/ai/* module is dead (no component calls it).
+// We don't port it; we return a clear 501 so any stray call fails loudly.
+projectCrud.post("/projects/:id/ai/generate/", async (c) => {
+  const project = await getOwnedProject(c, c.req.param("id"));
+  if (!project) return notFound(c);
+  return c.json(
+    {
+      error:
+        "Inline AI generate was removed — use the agent chat (POST /api/agents/projects/:id/chat/).",
+    },
+    501,
+  );
+});
+
 // DELETE /api/projects/{id}/ — delete row (cascade) + workspace files.
 // Podman/db/Traefik cleanup is Phase 5.
 projectCrud.delete("/projects/:id/", async (c) => {
