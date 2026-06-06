@@ -142,12 +142,19 @@ async function invokeAgent(
   const resumeAnswer = configurable.resume_answer;
   if (resumeAnswer) delete configurable.resume_answer;
 
+  // Propagate the per-agent thread tag (thread_id:<sub-thread>) onto the invoke
+  // so it is inherited by nested model/tool runs. Phase 8's SSE consumer reads
+  // these tags (streamEvents) to attribute ACTIVITY/AI_* events to the right
+  // agent (orchestrator vs planner vs builder). Without this, sub-agent events
+  // would be indistinguishable from the orchestrator's.
+  const tags = config.tags;
+
   // ── RESUME PATH ──────────────────────────────────────────────────────────
   if (resumeAnswer) {
     try {
       const result = await agent.invoke(
         new Command({ resume: resumeAnswer }),
-        { configurable, context: contextObj },
+        { configurable, context: contextObj, tags },
       );
       return extractResult(result);
     } catch (e) {
@@ -175,7 +182,7 @@ async function invokeAgent(
       const humanMsg = new HumanMessage(message as any);
       const result = await agent.invoke(
         { messages: [humanMsg] },
-        { configurable, context: contextObj },
+        { configurable, context: contextObj, tags },
       );
 
       // Handle interrupt (clarification bubbling)
@@ -190,7 +197,7 @@ async function invokeAgent(
               // Forward answer to sub-agent
               const resumed = await agent.invoke(
                 new Command({ resume: userAnswer }),
-                { configurable, context: contextObj },
+                { configurable, context: contextObj, tags },
               );
               // Check if sub-agent asked another question
               if (resumed && typeof resumed === "object" && "__interrupt__" in resumed) {
