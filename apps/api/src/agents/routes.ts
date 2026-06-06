@@ -15,7 +15,13 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { getCookie } from "hono/cookie";
 import { and, asc, eq } from "drizzle-orm";
+import { mkdir, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { SystemMessage, HumanMessage } from "@langchain/core/messages";
+import { getConfiguredModel, getSketchInterpreterSystemPrompt } from "@deverse/agent-core";
 
+import { getWorkspacePath, isSafePath } from "../files/utils";
 import { db } from "../db/client";
 import { projects, chatMessages, agentActivities, clarificationRequests } from "../db/schema";
 import { users } from "../db/schema";
@@ -303,4 +309,56 @@ agentRoutes.get("/projects/:id/chat-history/", requireAuth, async (c) => {
     // Billing is stubbed in OSS — no aggregated token ledger yet.
     token_usage: { total_input: 0, total_output: 0, total_cache_read: 0, total_reasoning: 0 },
   });
+});
+
+// ── POST /projects/:id/interpret-sketch/ — vision: sketch → build prompt ───────
+// Port of interpret_sketch (agents/views.py). Multipart: file (PNG) + optional
+// context. Saves the sketch under the workspace ref dir, runs a vision LLM with
+// the agent-core sketch-interpreter prompt, returns { prompt, sketch_url }.
+agentRoutes.post("/projects/:id/interpret-sketch/", requireAuth, async (c) => {
+  const project = await getOwnedProject(c, c.req.param("id"));
+  if (!project) return notFound(c);
+
+  const body = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+  const file = body.file;
+  if (!(file instanceof File)) {
+    return c.json({ error: 'No file provided. Send sketch as "file" field.' }, 400);
+  }
+  if (file.size > 10 * 1024 * 1024) return c.json({ error: "File too large. Max 10MB." }, 400);
+  const context = typeof body.context === "string" ? body.context : "";
+
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const mime = file.type || "image/png";
+  const b64 = bytes.toString("base64");
+
+  // Persist the sketch so the generated app can reference it at /images/ref/.
+  const refDir = path.join(getWorkspacePath(project.id), "frontend", "public", "images", "ref");
+  const filename = `sketch_${randomUUID().slice(0, 8)}.png`;
+  const dest = path.join(refDir, filename);
+  if (isSafePath(getWorkspacePath(project.id), dest)) {
+    await mkdir(refDir, { recursive: true });
+    await writeFile(dest, bytes);
+  }
+
+  try {
+    const model = await getConfiguredModel("planner");
+    const messages = [
+      new SystemMessage(getSketchInterpreterSystemPrompt(context)),
+      new HumanMessage({
+        content: [
+          { type: "text", text: "Analyze this sketch/wireframe and generate a structured prompt describing the UI layout:" },
+          { type: "image_url", image_url: { url: `data:${mime};base64,${b64}` } },
+        ] as never,
+      }),
+    ];
+    const response = await model.invoke(messages);
+    const prompt =
+      typeof response.content === "string" ? response.content : String(response.content);
+    return c.json({ prompt, sketch_url: `/images/ref/${filename}` });
+  } catch (err) {
+    return c.json(
+      { error: `Failed to interpret sketch: ${err instanceof Error ? err.message : String(err)}` },
+      500,
+    );
+  }
 });
