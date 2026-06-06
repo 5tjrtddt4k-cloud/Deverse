@@ -6,6 +6,7 @@ import { editorFrames, projectDeployments } from "../db/schema";
 import { env } from "../config/env";
 import { getOrCreateEditorConfig } from "./editor";
 import { serializeFrame } from "./editor";
+import { publishToProject } from "../agents/session";
 
 // Application-side orchestration over the pure @deverse/sandbox runtime seam.
 // The sandbox clones/installs/starts the artifact + writes deverse.json; here we
@@ -79,8 +80,18 @@ export async function scaffoldArtifactForProject(
       }
     }
 
-    // Phase 8 seam: publish CANVAS_FRAME_ADDED over the project SSE stream so
-    // the canvas updates without a refresh (agent streaming isn't built yet).
+    // Publish CANVAS_FRAME_ADDED over the project SSE stream so the canvas
+    // updates without a refresh. Mirrors the agent-core scaffold_artifact seam;
+    // here it covers the manual/HTTP scaffold path (no active agent run).
+    publishToProject(projectId, {
+      type: "CANVAS_FRAME_ADDED",
+      _sse_event: "CANVAS_FRAME_ADDED",
+      data: {
+        artifact_id: result.id,
+        artifact_url: artifactUrl,
+        name: frameName,
+      },
+    });
   }
 
   return {

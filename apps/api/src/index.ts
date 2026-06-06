@@ -10,6 +10,8 @@ import { canvasRoutes } from "./projects/canvas-routes";
 import { brandRoutes } from "./projects/brand-routes";
 import { versionControlRoutes } from "./projects/version-control-routes";
 import { githubRoutes } from "./github/routes";
+import { agentRoutes } from "./agents/routes";
+import { markCrashedProjectsAsPaused } from "./agents/crash-recovery";
 import { websocket, registerFileWs } from "./files/ws";
 
 const startedAt = Date.now();
@@ -35,6 +37,9 @@ app.route("/api/projects", versionControlRoutes);
 // GitHub (apps/github) — connection, repos, project-repo, push, OAuth connect.
 app.route("/api/github", githubRoutes);
 
+// Agents (apps/agents) — SSE stream, chat/stop/resume, HITL, pause/status.
+app.route("/api/agents", agentRoutes);
+
 // File operations WebSocket (apps/files) at /ws/files/:project_id/.
 registerFileWs(app);
 
@@ -53,6 +58,10 @@ app.get("/health", (c) => {
 // `container` is referenced so the sandbox seam is wired (and tree-shake-safe) even
 // before any route uses it.
 void container;
+
+// Crash recovery: mark mid-run projects paused so the UI shows "Resume Work".
+// Mirrors AgentsConfig.ready() → mark_crashed_projects_as_paused() on Daphne boot.
+void markCrashedProjectsAsPaused();
 
 // Exported for tests (importing this module does not start the server — Bun only
 // serves the default export when this file is the entrypoint).
