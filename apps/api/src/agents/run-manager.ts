@@ -217,7 +217,7 @@ async function runAgent(session: AgentSession, args: RunArgs): Promise<void> {
       signal: session.abort.signal,
     };
 
-    const stream = orchestrator.streamEvents(input, streamOptions);
+    const stream = await orchestrator.streamEvents(input, streamOptions);
     await consumeAgentStream(stream, { projectId, threadId, runId, publish });
 
     // ── Post-run: HITL interrupt detection (clarification) ────────────────────
