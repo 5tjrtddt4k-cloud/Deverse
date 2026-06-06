@@ -11,6 +11,7 @@ import { brandRoutes } from "./projects/brand-routes";
 import { versionControlRoutes } from "./projects/version-control-routes";
 import { githubRoutes } from "./github/routes";
 import { agentRoutes, markCrashedProjectsAsPaused } from "./agents";
+import { billingRoutes } from "./billing/routes";
 import { websocket, registerFileWs } from "./files/ws";
 
 const startedAt = Date.now();
@@ -38,6 +39,9 @@ app.route("/api/github", githubRoutes);
 
 // Agents (apps/agents) — SSE stream, chat/stop/resume, HITL, pause/status.
 app.route("/api/agents", agentRoutes);
+
+// Billing (apps/billing) — STUBBED in OSS: unmetered, always-healthy balance.
+app.route("/api/billing", billingRoutes);
 
 // File operations WebSocket (apps/files) at /ws/files/:project_id/.
 registerFileWs(app);
