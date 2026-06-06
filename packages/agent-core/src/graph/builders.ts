@@ -26,7 +26,7 @@ import {
  * Orchestrator agent — root agent invoked by the run manager.
  * NOTE: Orchestrator does NOT have ask_user. All clarifications go through the Planner.
  */
-export function createOrchestrator(
+export async function createOrchestrator(
   projectType: ProjectType = "full_stack_app",
   stackType?: string,
 ) {
@@ -41,7 +41,7 @@ export function createOrchestrator(
 
 // ── planner ───────────────────────────────────────────────────────────────────
 
-export function createPlannerAgent(
+export async function createPlannerAgent(
   projectType: ProjectType = "full_stack_app",
   stackType?: string,
 ) {
@@ -61,7 +61,7 @@ export function createPlannerAgent(
 
 // ── bun_monorepo specialist builders ─────────────────────────────────────────
 
-export function createWebBuilder(
+export async function createWebBuilder(
   projectType: ProjectType = "full_stack_app",
   stackType?: string,
 ) {
@@ -77,7 +77,7 @@ export function createWebBuilder(
   });
 }
 
-export function createApiBuilder(
+export async function createApiBuilder(
   projectType: ProjectType = "full_stack_app",
   stackType?: string,
 ) {
@@ -93,7 +93,7 @@ export function createApiBuilder(
   });
 }
 
-export function createDashboardBuilder(
+export async function createDashboardBuilder(
   projectType: ProjectType = "data_visualizer",
   stackType?: string,
 ) {
@@ -109,7 +109,7 @@ export function createDashboardBuilder(
   });
 }
 
-export function createSlidesBuilder(
+export async function createSlidesBuilder(
   projectType: ProjectType = "slides",
   stackType?: string,
 ) {
@@ -125,7 +125,7 @@ export function createSlidesBuilder(
   });
 }
 
-export function createCoderAgent(
+export async function createCoderAgent(
   projectType: ProjectType = "full_stack_app",
   stackType?: string,
 ) {
@@ -143,7 +143,7 @@ export function createCoderAgent(
 
 // ── legacy django_nextjs builders ─────────────────────────────────────────────
 
-export function createBackendAgent(
+export async function createBackendAgent(
   projectType: ProjectType = "full_stack_app",
   stackType?: string,
 ) {
@@ -156,7 +156,7 @@ export function createBackendAgent(
   });
 }
 
-export function createFrontendAgent(
+export async function createFrontendAgent(
   projectType: ProjectType = "full_stack_app",
   stackType?: string,
 ) {

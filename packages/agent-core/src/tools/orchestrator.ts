@@ -42,18 +42,21 @@ async function getBuilderAgent(
   stackType?: string | null,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any> {
-  const { createOrchestrator, createPlannerAgent, createWebBuilder, createApiBuilder,
+  const { createPlannerAgent, createWebBuilder, createApiBuilder,
     createDashboardBuilder, createSlidesBuilder, createCoderAgent,
     createBackendAgent, createFrontendAgent } = await import("../graph/builders.js");
+  // Cast to ProjectType — the factory's resolvePrompt gracefully falls back for unknown types
+  const pt = projectType as import("../prompt-resolver.js").ProjectType;
+  const st = stackType ?? undefined;
   switch (agentType.toLowerCase()) {
-    case "planner": return createPlannerAgent(projectType, stackType ?? undefined);
-    case "web_builder": return createWebBuilder(projectType, stackType ?? undefined);
-    case "api_builder": return createApiBuilder(projectType, stackType ?? undefined);
-    case "dashboard_builder": return createDashboardBuilder(projectType, stackType ?? undefined);
-    case "slides_builder": return createSlidesBuilder(projectType, stackType ?? undefined);
-    case "coder": return createCoderAgent(projectType, stackType ?? undefined);
-    case "backend": return createBackendAgent(projectType, stackType ?? undefined);
-    case "frontend": return createFrontendAgent(projectType, stackType ?? undefined);
+    case "planner": return createPlannerAgent(pt, st);
+    case "web_builder": return createWebBuilder(pt, st);
+    case "api_builder": return createApiBuilder(pt, st);
+    case "dashboard_builder": return createDashboardBuilder(pt, st);
+    case "slides_builder": return createSlidesBuilder(pt, st);
+    case "coder": return createCoderAgent(pt, st);
+    case "backend": return createBackendAgent(pt, st);
+    case "frontend": return createFrontendAgent(pt, st);
     default: throw new Error(`Unknown agent_type '${agentType}'`);
   }
 }
@@ -167,8 +170,12 @@ async function invokeAgent(
     }
 
     try {
+      // HumanMessage accepts string or content blocks (multimodal).
+      // Cast via `any` since the message content type is provider-specific.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const humanMsg = new HumanMessage(message as any);
       const result = await agent.invoke(
-        { messages: [new HumanMessage({ content: message as string | Array<Record<string, unknown>> })] },
+        { messages: [humanMsg] },
         { configurable, context: contextObj },
       );
 

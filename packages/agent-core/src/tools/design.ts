@@ -140,7 +140,7 @@ export const generateDesignSystem = tool(
     }
 
     try {
-      const model = getConfiguredModel("planner");
+      const model = await getConfiguredModel("planner");
       const response = await model.invoke([
         new SystemMessage(DESIGNER_SYSTEM_PROMPT),
         new HumanMessage(

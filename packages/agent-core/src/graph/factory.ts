@@ -22,7 +22,7 @@ export interface CreateDeverseAgentOptions {
 /**
  * Create a DEVERSE agent with the standard configuration.
  * Matches Python's create_deverse_agent() exactly:
- *   1. getConfiguredModel(agentType)   — temperature from agent type
+ *   1. getConfiguredModel(agentType)   — temperature from agent type (async in JS)
  *   2. resolvePrompt(agentType, ...)   — load system prompt with fallback
  *   3. buildMiddlewareStack(agentType) — all 5 middleware layers
  *   4. createAgent(model, tools, systemPrompt, contextSchema, checkpointer, middleware)
@@ -30,10 +30,10 @@ export interface CreateDeverseAgentOptions {
  * NOTE: The `temperature` arg in each Python agent.py is a dead param
  * (factory ignores it; temperature comes from getConfiguredModel). Replicated faithfully.
  */
-export function createDeverseAgent(opts: CreateDeverseAgentOptions) {
+export async function createDeverseAgent(opts: CreateDeverseAgentOptions) {
   const { agentType, tools, projectType, stackType, includePiiProtection } = opts;
 
-  const model = getConfiguredModel(agentType);
+  const model = await getConfiguredModel(agentType);
   const systemPrompt = resolvePrompt(
     agentType as AgentType,
     projectType,

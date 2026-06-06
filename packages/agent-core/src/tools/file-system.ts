@@ -314,7 +314,7 @@ export const editFile = tool(
     }
 
     let newContent: string;
-    if (old_string in content) {
+    if (content.includes(old_string)) {
       newContent = replace_all ? content.replaceAll(old_string, new_string) : content.replace(old_string, new_string);
     } else {
       newContent = replace_all ? contentNorm.replaceAll(oldNorm, new_string) : contentNorm.replace(oldNorm, new_string);

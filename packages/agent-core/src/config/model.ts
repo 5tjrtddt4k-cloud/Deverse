@@ -17,12 +17,14 @@ function getTemperature(agentType: string): number {
  * Get a configured chat model for the given agent type.
  * Applies .withFallbacks() when Anthropic or OpenAI keys are available.
  * Mirrors get_configured_model() exactly.
+ *
+ * ⚠️ JS initChatModel is async (Python's is sync) — this function is async.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function getConfiguredModel(agentType: string): any {
+export async function getConfiguredModel(agentType: string): Promise<any> {
   const temperature = getTemperature(agentType);
 
-  const primaryModel = initChatModel(AGENT_MODEL, {
+  const primaryModel = await initChatModel(AGENT_MODEL, {
     temperature,
     timeout: 300_000,
     maxRetries: 2,
@@ -34,7 +36,7 @@ export function getConfiguredModel(agentType: string): any {
   if (anthropicKey) {
     const anthropicModel = process.env.ANTHROPIC_MODEL_NAME ?? "anthropic:claude-3-5-sonnet-latest";
     try {
-      fallbacks.push(initChatModel(anthropicModel, { temperature, timeout: 300_000, maxRetries: 2 }));
+      fallbacks.push(await initChatModel(anthropicModel, { temperature, timeout: 300_000, maxRetries: 2 }));
     } catch { /* skip */ }
   }
 
@@ -42,7 +44,7 @@ export function getConfiguredModel(agentType: string): any {
   if (openaiKey) {
     const openaiModel = process.env.OPENAI_MODEL_NAME ?? "openai:gpt-4o-mini";
     try {
-      fallbacks.push(initChatModel(openaiModel, { temperature, timeout: 300_000, maxRetries: 2 }));
+      fallbacks.push(await initChatModel(openaiModel, { temperature, timeout: 300_000, maxRetries: 2 }));
     } catch { /* skip */ }
   }
 
