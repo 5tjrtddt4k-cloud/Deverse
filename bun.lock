@@ -13,6 +13,7 @@
       "name": "@deverse/api",
       "version": "0.0.0",
       "dependencies": {
+        "@deverse/agent-core": "*",
         "@deverse/contracts": "*",
         "@deverse/sandbox": "*",
         "drizzle-orm": "^0.38.3",
