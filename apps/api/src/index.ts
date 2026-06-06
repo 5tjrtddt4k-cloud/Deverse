@@ -9,6 +9,7 @@ import { assetRoutes } from "./projects/assets-routes";
 import { canvasRoutes } from "./projects/canvas-routes";
 import { brandRoutes } from "./projects/brand-routes";
 import { versionControlRoutes } from "./projects/version-control-routes";
+import { lifecycleRoutes } from "./projects/lifecycle-routes";
 import { githubRoutes } from "./github/routes";
 import { agentRoutes, markCrashedProjectsAsPaused } from "./agents";
 import { billingRoutes } from "./billing/routes";
@@ -33,6 +34,7 @@ app.route("/api/projects", assetRoutes);
 app.route("/api/projects", canvasRoutes);
 app.route("/api/projects", brandRoutes);
 app.route("/api/projects", versionControlRoutes);
+app.route("/api/projects", lifecycleRoutes);
 
 // GitHub (apps/github) — connection, repos, project-repo, push, OAuth connect.
 app.route("/api/github", githubRoutes);

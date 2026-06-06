@@ -52,4 +52,24 @@ export interface Sandbox {
 
   /** Stop and clean up the workspace. */
   teardown(projectId: string): Promise<void>;
+
+  /**
+   * Restart artifact dev server(s) — the "frontend" restart. With no `type`,
+   * restarts every visual artifact (webapp/dashboard/slides). Returns how many
+   * were restarted. Used by the editor's restart-frontend action.
+   */
+  restartArtifact(
+    projectId: string,
+    type?: ArtifactType,
+  ): Promise<{ restarted: number }>;
+
+  /**
+   * Absolute path to a target's process log, or null if none exists yet.
+   * target "backend" → the api artifact; "frontend" → the first visual artifact;
+   * falls back to the router log. Used by the logs SSE endpoint.
+   */
+  logFilePath(
+    projectId: string,
+    target: "backend" | "frontend",
+  ): Promise<string | null>;
 }

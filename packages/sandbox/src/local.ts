@@ -214,4 +214,49 @@ export class SubprocessSandbox implements Sandbox {
     if (m.routerPid) await killTree(m.routerPid);
     await rm(dir, { recursive: true, force: true });
   }
+
+  async restartArtifact(
+    projectId: string,
+    type?: ArtifactType,
+  ): Promise<{ restarted: number }> {
+    const dir = workspacePath(projectId);
+    if (!existsSync(path.join(dir, "package.json"))) return { restarted: 0 };
+    const m = await readManifest(dir);
+    const targets = m.artifacts.filter((a) =>
+      type ? a.type === type : VITE_TYPES.has(a.type),
+    );
+    let restarted = 0;
+    for (const a of targets) {
+      if (a.pid) await killTree(a.pid);
+      const artifactDir = path.join(dir, a.entryDir ?? path.join("artifacts", a.id));
+      a.pid = await spawnDetached(["bun", "run", "dev"], artifactDir, `${a.id}.log`);
+      restarted++;
+    }
+    if (restarted) await writeManifest(dir, m);
+    return { restarted };
+  }
+
+  async logFilePath(
+    projectId: string,
+    target: "backend" | "frontend",
+  ): Promise<string | null> {
+    const dir = workspacePath(projectId);
+    if (!existsSync(dir)) return null;
+    const m = await readManifest(dir);
+    const pick =
+      target === "backend"
+        ? m.artifacts.find((a) => a.type === "api")
+        : m.artifacts.find((a) => VITE_TYPES.has(a.type));
+    if (pick) {
+      const p = path.join(
+        dir,
+        pick.entryDir ?? path.join("artifacts", pick.id),
+        ".deverse",
+        `${pick.id}.log`,
+      );
+      if (existsSync(p)) return p;
+    }
+    const router = path.join(dir, ".deverse", "router.log");
+    return existsSync(router) ? router : null;
+  }
 }
