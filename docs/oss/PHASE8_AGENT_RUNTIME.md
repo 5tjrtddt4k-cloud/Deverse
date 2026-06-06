@@ -121,6 +121,25 @@ inherit the tag.
 
 ---
 
+## 3a. Runtime fixes surfaced by live verification (Gemini)
+
+A real `initial` build (Gemini `gemini-2.5-flash`-family via `GOOGLE_API_KEY`)
+streamed planning → scaffolding with correct `orchestrator`/`coder` attribution.
+Three bugs were fixed in the process:
+
+- **Provider alias** (`config/model.ts`) — Python's `init_chat_model` uses
+  `google_genai:`/`google_vertexai:`; the JS universal `initChatModel` registers
+  them with hyphens. The default `google_genai:gemini-2.5-flash` failed provider
+  inference. Now normalized (Python tests never invoked the model, so it was
+  latent).
+- **`await streamEvents`** (`run-manager.ts`) — `createAgent.streamEvents()`
+  returns a `Promise<AgentRunStream>`; it was consumed without `await`.
+- **Bun-native checkpointer** (`runtime/checkpointer.ts`) — `better-sqlite3`'s
+  prebuilt addon fails Bun's napi ABI (NODE_MODULE_VERSION 127 vs 137), crashing
+  the SQLite checkpointer at first run. Reuse the real `SqliteSaver` but inject a
+  `bun:sqlite` db via a thin adapter (shim `.pragma`; map statement `.get()`
+  `null → undefined`). Durable WAL checkpoints, zero native deps.
+
 ## 4. Done-criteria status
 
 - ✅ Live token-by-token streaming (`streamEvents(v2)` → buffered `AI_TOKEN`).
@@ -131,3 +150,7 @@ inherit the tag.
 - ✅ Frontend receives the same events as today (no frontend change).
 - ✅ `bun run --filter '@deverse/api' test` green (db, auth ×16, projects ×18,
   agents ×41).
+- ✅ **Live-verified** with Gemini: a real `initial` run streamed `USER_MESSAGE`
+  → orchestrator `AI_TOKEN`/`AI_MESSAGE` → planner → `spawn_phase_executor` →
+  coder `ACTIVITY` (`scaffold_artifact`/`run_bash`) → `CANVAS_FRAME_ADDED`, with
+  `TOKEN_USAGE` and correct orchestrator/coder agent attribution throughout.
