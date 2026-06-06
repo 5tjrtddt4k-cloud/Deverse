@@ -17,6 +17,7 @@ import { allocatePort, releasePorts } from "./ports";
 import { getOrCreateEditorConfig } from "./editor";
 import { getOwnedProject, notFound } from "./owner";
 import { getWorkspacePath } from "../files/utils";
+import { dispatchWorkspaceBuild } from "./workspace-pipeline";
 
 // Port of ProjectViewSet (apps/projects/views.py) — the data-backed actions.
 // Container lifecycle (recreate/wake/verify/restart) + workspace spawn are
@@ -179,7 +180,10 @@ projectCrud.post("/projects/", async (c) => {
   // Auto-create editor config + default Desktop frame (Django post_save signal).
   await getOrCreateEditorConfig(project.id);
 
-  // Phase 5 seam: WorkspaceService.create_workspace(...) would start here.
+  // Build the workspace + dispatch the initial agent build in the background
+  // (Django's ProjectViewSet.create spawns a thread for this). Fire-and-forget
+  // so the response stays immediate; /setup polls status → 'ready'.
+  dispatchWorkspaceBuild(project.id, user.id);
 
   return c.json(
     {

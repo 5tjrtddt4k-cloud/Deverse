@@ -11,7 +11,7 @@
     "db:migrate": "bun run src/db/migrate.ts",
     "db:check": "bun run src/db/check.ts",
     "auth:check": "bun run src/auth/check.ts",
-    "projects:check": "bun run src/projects/check.ts",
+    "projects:check": "NODE_ENV=test bun run src/projects/check.ts",
     "scaffold:check": "bun run src/projects/scaffold-check.ts",
     "agents:check": "bun run src/agents/check.ts",
     "test": "bun run db:migrate && bun run db:check && bun run auth:check && bun run projects:check && bun run agents:check"
