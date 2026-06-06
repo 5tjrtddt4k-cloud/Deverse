@@ -428,4 +428,34 @@ runtime/          checkpointer.ts (SqliteSaver)  retry.ts (CircuitBreaker, wrapM
 index.ts          export createOrchestrator(project_type, stack_type) + helpers
 ```
 (prompts + resolver already in `src/prompts/` + `src/prompt-resolver.ts` from Phase 6.)
+
+---
+
+## 15. Intentional deviations from the Python source (as built)
+
+The Python `feat/bun-monorepo` branch still carried `django_nextjs`-era code. The OSS
+port drops the parts that are **provably unreachable** in this repo, because earlier
+phases already locked the product to bun_monorepo:
+
+- **`stack_type`** is pinned by the contract: `ProjectSchema.stackType = z.literal("bun_monorepo")`
+  (Phase 2). A `django_nextjs` project cannot be created.
+- The **sandbox** (Phase 5) only scaffolds the bun-monorepo workspace + the 4 artifact
+  types (webapp/api/dashboard/slides). There is no Django/Next workspace or container.
+
+So the following were **not ported** (keeping them would be the only place in the new
+codebase pretending django_nextjs exists):
+
+| Dropped | Reason |
+|---|---|
+| `createBackendAgent` (`backend`) | legacy django_nextjs builder — unreachable |
+| `createFrontendAgent` (`frontend`) | legacy django_nextjs builder — unreachable |
+| `concurrent_phase_executor` | only ever spawned `backend`+`frontend` in parallel |
+
+**Kept:** `coder` (the Phase-1 scaffolder, `SETUP-xx` → `scaffold_artifact`) + the 4
+specialist builders + planner + orchestrator. `spawn_phase_executor` remains the single
+routing path (one artifact type per phase, sequential).
+
+**Left in place (inert, decision A1):** the Phase-6 `backend/` + `frontend/` `prompt.md`
+files. They're harmless markdown; `resolvePrompt` already falls back gracefully and no
+agent references them now.
 ```
