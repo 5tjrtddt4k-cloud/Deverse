@@ -2,7 +2,7 @@
 
 import { observer } from 'mobx-react-lite';
 import { useVersionControlStore } from '@/stores';
-import type { RepoStatus } from '@/types/versionControl';
+import type { RepoStatus } from '@deverse/contracts';
 
 const STATUS_LABELS: Record<string, string> = {
     M: 'Modified',

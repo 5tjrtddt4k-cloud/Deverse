@@ -3,7 +3,7 @@
 import { observer } from 'mobx-react-lite';
 import { useVersionControlStore, useProjectStore } from '@/stores';
 import { ChevronRightIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
-import type { RepoStatus } from '@/types/versionControl';
+import type { RepoStatus } from '@deverse/contracts';
 
 function formatRelativeDate(isoDate: string): string {
     const date = new Date(isoDate);
