@@ -13,19 +13,8 @@ export type BottomPanelTab = 'backend' | 'frontend';
 // Canvas tool types
 export type CanvasTool = 'pointer' | 'hand' | 'div' | 'text' | 'pencil' | 'rectangle' | 'eraser';
 
-// Canvas image (reference image dropped on canvas)
-export interface CanvasImageData {
-    id: string;
-    filename: string;
-    mime_type: string;
-    file_size: number;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    url: string;
-    created_at: string;
-}
+// Canvas image (reference image dropped on canvas) — wire shape in the contract.
+export type { CanvasImage as CanvasImageData } from '@deverse/contracts';
 
 // Drawing stroke for sketch layer
 export interface DrawingStroke {
@@ -55,15 +44,6 @@ export interface FileContent {
     content: string;
     language: string;
     size?: number;
-}
-
-// Chat message types
-export interface ChatMessage {
-    id: string;
-    role: 'user' | 'assistant';
-    content: string;
-    timestamp: Date;
-    files?: { action: 'created' | 'modified' | 'deleted'; path: string }[];
 }
 
 // Project + Deployment wire shapes live in the shared contract.
