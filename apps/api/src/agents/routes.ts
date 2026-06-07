@@ -20,6 +20,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { SystemMessage, HumanMessage } from "@langchain/core/messages";
 import { getConfiguredModel, getSketchInterpreterSystemPrompt } from "@deverse/agent-core";
+import { ChatHistory, AgentStatus } from "@deverse/contracts";
 
 import { getWorkspacePath, isSafePath } from "../files/utils";
 import { db } from "../db/client";
@@ -222,12 +223,14 @@ agentRoutes.post("/projects/:id/stop/", requireAuth, async (c) => {
 agentRoutes.get("/projects/:id/agent/status/", requireAuth, async (c) => {
   const project = await getOwnedProject(c, c.req.param("id"));
   if (!project) return notFound(c);
-  return c.json({
-    project_id: project.id,
-    paused: project.agent_paused,
-    paused_reason: project.paused_reason || null,
-    status: project.agent_paused ? "paused" : "active",
-  });
+  return c.json(
+    AgentStatus.parse({
+      project_id: project.id,
+      paused: project.agent_paused,
+      paused_reason: project.paused_reason || null,
+      status: project.agent_paused ? "paused" : "active",
+    }),
+  );
 });
 
 // ── POST /projects/:id/agent/pause/ ───────────────────────────────────────────
@@ -301,14 +304,16 @@ agentRoutes.get("/projects/:id/chat-history/", requireAuth, async (c) => {
       .orderBy(asc(clarificationRequests.created_at)),
   ]);
 
-  return c.json({
-    // Alias activity_type → tool + created_at → timestamp for the timeline UI.
-    activities: activities.map((a) => ({ ...a, tool: a.activity_type, timestamp: a.created_at })),
-    messages,
-    clarifications,
-    // Billing is stubbed in OSS — no aggregated token ledger yet.
-    token_usage: { total_input: 0, total_output: 0, total_cache_read: 0, total_reasoning: 0 },
-  });
+  return c.json(
+    ChatHistory.parse({
+      // Alias activity_type → tool + created_at → timestamp for the timeline UI.
+      activities: activities.map((a) => ({ ...a, tool: a.activity_type, timestamp: a.created_at })),
+      messages,
+      clarifications,
+      // Billing is stubbed in OSS — no aggregated token ledger yet.
+      token_usage: { total_input: 0, total_output: 0, total_cache_read: 0, total_reasoning: 0 },
+    }),
+  );
 });
 
 // ── POST /projects/:id/interpret-sketch/ — vision: sketch → build prompt ───────

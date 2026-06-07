@@ -9,9 +9,14 @@ import {
     ClarificationOption,
     AgentType
 } from '@/types/chat';
-import { ActivityEventData } from '@deverse/contracts';
+import type {
+    ActivityEventData,
+    AgentActivityRecord,
+    ChatMessageRecord,
+    ClarificationRecord,
+} from '@deverse/contracts';
+import { agentApi } from '@/lib/api/AgentApi';
 import { getEditorEngineInstance } from '@/stores/editor';
-import { API_URL } from '@/config/env';
 
 
 /**
@@ -708,31 +713,11 @@ export class ChatStore {
         this.pendingClarification = null;
         this.isAiWorking = true;  // Agent will resume processing
 
-        // Call backend resume endpoint
+        // Call backend resume endpoint. Outcome arrives via SSE
+        // (CLARIFICATION_NEEDED for follow-ups, AI_MESSAGE for the response).
         if (projectId && threadId) {
             try {
-                const response = await fetch(
-                    `${API_URL}/api/agents/resume/`,
-                    {
-                        method: 'POST',
-                        credentials: 'include',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            thread_id: threadId,
-                            project_id: projectId,
-                            answer
-                        })
-                    }
-                );
-
-                if (!response.ok) {
-                    console.error('Failed to resume agent:', response.status);
-                    this.isAiWorking = false;
-                }
-                // Response handling is done via SSE events
-                // (CLARIFICATION_NEEDED for follow-up questions, AI_MESSAGE for response)
+                await agentApi.resume(projectId, threadId, answer);
             } catch (e) {
                 console.error('Error resuming agent:', e);
                 this.isAiWorking = false;
@@ -767,17 +752,7 @@ export class ChatStore {
         });
 
         try {
-            const response = await fetch(
-                `${API_URL}/api/agents/projects/${projectId}/stop/`,
-                {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: { 'Content-Type': 'application/json' },
-                }
-            );
-            if (!response.ok) {
-                console.error('Failed to stop agent:', response.status);
-            }
+            await agentApi.stop(projectId);
         } catch (e) {
             console.error('Error stopping agent:', e);
         }
@@ -889,48 +864,34 @@ export class ChatStore {
         // Send to backend
         if (projectId) {
             try {
-                const response = await fetch(
-                    `${API_URL}/api/agents/projects/${projectId}/chat/`,
-                    {
-                        method: 'POST',
-                        credentials: 'include',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({ content })
-                    }
-                );
-
-                if (!response.ok) {
-                    const errorData = await response.json().catch(() => ({}));
-                    console.error('Failed to send message to backend:', response.status, errorData);
-
-                    runInAction(() => {
-                        this.isAiWorking = false;
-                    });
-
-                    if (response.status === 409) {
-                        this.addMessage({
-                            id: crypto.randomUUID(),
-                            sender: 'agent',
-                            content: 'The agent is still processing a previous request. Please wait for it to finish.',
-                            created_at: new Date().toISOString()
-                        });
-                    } else if (response.status === 423) {
-                        this.addMessage({
-                            id: crypto.randomUUID(),
-                            sender: 'agent',
-                            content: errorData.message || 'Agent is paused. Click "Resume Work" to continue.',
-                            created_at: new Date().toISOString()
-                        });
-                    }
-                }
+                await agentApi.sendChat(projectId, content);
             } catch (e) {
-                console.error('Error sending message:', e);
-                runInAction(() => {
-                    this.isAiWorking = false;
-                });
+                this.handleChatSendError(e);
             }
+        }
+    }
+
+    // 409 = a run is already in flight; 423 = the project is paused. Both surface
+    // as an agent message; everything else just clears the working state.
+    private handleChatSendError(err: unknown) {
+        const res = (err as { response?: { status?: number; data?: { message?: string } } }).response;
+        runInAction(() => { this.isAiWorking = false; });
+        if (res?.status === 409) {
+            this.addMessage({
+                id: crypto.randomUUID(),
+                sender: 'agent',
+                content: 'The agent is still processing a previous request. Please wait for it to finish.',
+                created_at: new Date().toISOString(),
+            });
+        } else if (res?.status === 423) {
+            this.addMessage({
+                id: crypto.randomUUID(),
+                sender: 'agent',
+                content: res.data?.message || 'Agent is paused. Click "Resume Work" to continue.',
+                created_at: new Date().toISOString(),
+            });
+        } else {
+            console.error('Error sending message:', err);
         }
     }
 
@@ -967,46 +928,9 @@ export class ChatStore {
                 for (const image of images) {
                     formData.append('images', image);
                 }
-
-                const response = await fetch(
-                    `${API_URL}/api/agents/projects/${projectId}/chat/`,
-                    {
-                        method: 'POST',
-                        credentials: 'include',
-                        // No Content-Type header — browser sets multipart boundary
-                        body: formData,
-                    }
-                );
-
-                if (!response.ok) {
-                    const errorData = await response.json().catch(() => ({}));
-                    console.error('Failed to send message with images:', response.status, errorData);
-
-                    runInAction(() => {
-                        this.isAiWorking = false;
-                    });
-
-                    if (response.status === 409) {
-                        this.addMessage({
-                            id: crypto.randomUUID(),
-                            sender: 'agent',
-                            content: 'The agent is still processing a previous request. Please wait for it to finish.',
-                            created_at: new Date().toISOString()
-                        });
-                    } else if (response.status === 423) {
-                        this.addMessage({
-                            id: crypto.randomUUID(),
-                            sender: 'agent',
-                            content: errorData.message || 'Agent is paused. Click "Resume Work" to continue.',
-                            created_at: new Date().toISOString()
-                        });
-                    }
-                }
+                await agentApi.sendChatWithImages(projectId, formData);
             } catch (e) {
-                console.error('Error sending message with images:', e);
-                runInAction(() => {
-                    this.isAiWorking = false;
-                });
+                this.handleChatSendError(e);
             }
             // Note: blob URLs are NOT revoked here — the optimistic message still
             // displays them in the chat timeline. They are cleaned up when
@@ -1017,38 +941,15 @@ export class ChatStore {
     // P7-03 continued: Hydrate from server on page load
     async hydrateFromServer(projectId: string) {
         try {
-            const response = await fetch(
-                `${API_URL}/api/agents/projects/${projectId}/chat-history/`,
-                {
-                    credentials: 'include',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    }
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                this.loadHistory(
-                    data.activities || [],
-                    data.messages || [],
-                    data.clarifications || []
-                );
-
-                // Hydrate token usage from DB aggregates (survives page reload)
-                if (data.token_usage) {
-                    runInAction(() => {
-                        this.totalInputTokens = data.token_usage.total_input || 0;
-                        this.totalOutputTokens = data.token_usage.total_output || 0;
-                        this.totalCacheReadTokens = data.token_usage.total_cache_read || 0;
-                        this.totalReasoningTokens = data.token_usage.total_reasoning || 0;
-                    });
-                }
-
-                console.log('✅ Hydrated chat history from server');
-            } else {
-                console.error('Failed to hydrate chat history:', response.status);
-            }
+            const data = await agentApi.history(projectId);
+            this.loadHistory(data.activities, data.messages, data.clarifications);
+            // Token usage from DB aggregates (survives page reload).
+            runInAction(() => {
+                this.totalInputTokens = data.token_usage.total_input;
+                this.totalOutputTokens = data.token_usage.total_output;
+                this.totalCacheReadTokens = data.token_usage.total_cache_read;
+                this.totalReasoningTokens = data.token_usage.total_reasoning;
+            });
         } catch (e) {
             console.error('Error hydrating chat history:', e);
         } finally {
@@ -1058,27 +959,30 @@ export class ChatStore {
         }
     }
 
-    // Hydration
-    loadHistory(activities: AgentActivity[], messages: ChatMessage[], requests: ClarificationRequest[]) {
+    // Hydration — maps the contract wire records into the view models.
+    loadHistory(
+        activities: AgentActivityRecord[],
+        messages: ChatMessageRecord[],
+        requests: ClarificationRecord[],
+    ) {
         runInAction(() => {
             this.activities.clear();
             this.messages = [];
             this.clarificationRequests.clear();
 
-            activities.forEach(a => this.activities.set(String(a.id), a));
+            activities.forEach(a => this.activities.set(String(a.id), a as AgentActivity));
 
             // Filter out internal sub-agent reports (legacy data saved before the
-            // audience='user' gate was added to callbacks.py). These are phase
-            // completion reports that start with markdown headers like "# Phase".
+            // audience='user' gate). These start with markdown headers like "# Phase".
             const internalReportPattern = /^#\s+(Phase|Visual Design|Tasks Completed)/m;
             messages.forEach(m => {
-                if (m.sender === 'agent' && internalReportPattern.test(m.content)) {
-                    return; // skip internal report
-                }
-                this.messages.push(m);
+                if (m.sender === 'agent' && internalReportPattern.test(m.content)) return;
+                this.messages.push({ ...m, id: String(m.id) });
             });
 
-            requests.forEach(r => this.clarificationRequests.set(String(r.id), r));
+            requests.forEach(r =>
+                this.clarificationRequests.set(String(r.id), { ...r, id: String(r.id) } as ClarificationRequest),
+            );
         });
     }
 
@@ -1091,23 +995,11 @@ export class ChatStore {
         if (!projectId) return;
 
         try {
-            const response = await fetch(
-                `${API_URL}/api/agents/projects/${projectId}/agent/status/`,
-                {
-                    credentials: 'include',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    }
-                }
-            );
-
-            if (response.ok) {
-                const data = await response.json();
-                runInAction(() => {
-                    this.isAgentPaused = data.paused || false;
-                    this.pausedReason = data.paused_reason || null;
-                });
-            }
+            const data = await agentApi.status(projectId);
+            runInAction(() => {
+                this.isAgentPaused = data.paused;
+                this.pausedReason = data.paused_reason;
+            });
         } catch (e) {
             console.error('Failed to check agent status:', e);
         }
@@ -1118,28 +1010,12 @@ export class ChatStore {
         if (!projectId) return;
 
         try {
-            const response = await fetch(
-                `${API_URL}/api/agents/projects/${projectId}/agent/resume/`,
-                {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    }
-                }
-            );
-
-            if (response.ok) {
-                runInAction(() => {
-                    this.isAgentPaused = false;
-                    this.pausedReason = null;
-                    this.isAiWorking = true;  // Optimistically show working state while agent starts
-                });
-                console.log('✅ Agent work resumed');
-            } else {
-                const data = await response.json();
-                console.error('Failed to resume agent:', data.error);
-            }
+            await agentApi.agentResume(projectId);
+            runInAction(() => {
+                this.isAgentPaused = false;
+                this.pausedReason = null;
+                this.isAiWorking = true;  // optimistic — agent starts via SSE
+            });
         } catch (e) {
             console.error('Failed to resume agent:', e);
         }
@@ -1197,28 +1073,11 @@ export class ChatStore {
         if (!projectId) return;
 
         try {
-            const response = await fetch(
-                `${API_URL}/api/agents/projects/${projectId}/agent/pause/`,
-                {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ reason })
-                }
-            );
-
-            if (response.ok) {
-                runInAction(() => {
-                    this.isAgentPaused = true;
-                    this.pausedReason = reason;
-                });
-                console.log('⏸️ Agent work paused');
-            } else {
-                const data = await response.json();
-                console.error('Failed to pause agent:', data.error);
-            }
+            await agentApi.agentPause(projectId, reason);
+            runInAction(() => {
+                this.isAgentPaused = true;
+                this.pausedReason = reason;
+            });
         } catch (e) {
             console.error('Failed to pause agent:', e);
         }

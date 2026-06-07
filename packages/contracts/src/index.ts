@@ -7,3 +7,4 @@ export * from "./health";
 export * from "./project";
 export * from "./billing";
 export * from "./sse";
+export * from "./chat";
