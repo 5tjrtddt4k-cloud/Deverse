@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.23
+      - run: bun install --frozen-lockfile
+      - name: Type-check (all workspaces)
+        run: bun run check-types
+      - name: Smoke tests (turbo fan-out)
+        run: bun run test
+      - name: Build web (production)
+        run: bun run --filter '@deverse/web' build
