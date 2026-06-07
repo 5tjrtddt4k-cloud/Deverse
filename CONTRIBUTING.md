@@ -1,18 +1,19 @@
 # Contributing to DEVERSE
 
 Thanks for your interest in contributing! This guide covers how to get set up,
-how we work, and the one legal step (the CLA) we ask of every contributor.
+how we work, and the one lightweight step (a DCO sign-off) we ask of every contributor.
 
 ## Quick start
 
 ```sh
-bun install
-bun run dev          # all apps + packages
-cd apps/api && bun run dev   # api only
-cd apps/web && bun run dev   # web only
-bun run check-types
+bun run setup        # install deps + create apps/{api,web}/.env + migrate the DB
+bun run dev          # all apps (api :8080 + web :3000)
+bun run check-types  # type-check every workspace
+bun run test         # smoke checks across workspaces (turbo fan-out)
 ```
 
+Add one LLM key to `apps/api/.env` to exercise the agent (see the README Quick start).
+Run a single workspace with a filter, e.g. `bun run test --filter '@deverse/api'`.
 Requires Bun ≥ 1.2 and Node ≥ 18. See `ref/PHASE1_SETUP.md` for the repo layout
 and how the pieces fit together.
 
@@ -42,10 +43,14 @@ under the same license — Section 5 — so there's no CLA to sign.)
 
 - **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:` …).
 - One concern per PR; keep commits atomic and messages specific.
-- Run `bun run check-types` before pushing.
+- Run `bun run check-types` **and** `bun run test` before pushing.
+- API request/response shapes are defined once in `@deverse/contracts` (Zod) and
+  consumed by both `apps/api` and `apps/web` — add a schema there, don't hand-write
+  types on either side.
 - Be kind. We follow a standard code of conduct.
 
 ## What to work on
 
-Look for issues labeled `good first issue`. For anything larger, open an issue
-to discuss the approach before writing code, so we can align early.
+Start with [`docs/GOOD_FIRST_ISSUES.md`](./docs/GOOD_FIRST_ISSUES.md) or issues labeled
+`good first issue`. For anything larger, open an issue to discuss the approach before
+writing code, so we can align early.
