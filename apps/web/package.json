@@ -7,7 +7,8 @@
     "dev": "bun run build:preload && next dev",
     "build": "bun run build:preload && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check-types": "tsc --noEmit"
   },
   "dependencies": {
     "@deverse/contracts": "*",
