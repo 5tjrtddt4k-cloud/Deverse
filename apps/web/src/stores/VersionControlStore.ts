@@ -3,11 +3,11 @@ import type { RootStore } from './RootStore';
 import type {
     RepoStatus,
     CommitFile,
-    VersionControlResponse,
-    CommitFilesResponse,
-} from '@/types/versionControl';
-import type { NewCommitEventData, PushCompleteEventData, PushFailedEventData } from '@deverse/contracts';
-import { API_URL } from '@/config/env';
+    NewCommitEventData,
+    PushCompleteEventData,
+    PushFailedEventData,
+} from '@deverse/contracts';
+import { versionControlApi } from '@/lib/api/VersionControlApi';
 
 export class VersionControlStore {
     rootStore: RootStore;
@@ -66,12 +66,7 @@ export class VersionControlStore {
     async fetchVersionControl(projectId: string) {
         this.isLoading = true;
         try {
-            const res = await fetch(
-                `${API_URL}/api/projects/${projectId}/version-control/`,
-                { credentials: 'include' }
-            );
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data: VersionControlResponse = await res.json();
+            const data = await versionControlApi.getStatus(projectId);
             runInAction(() => {
                 this.repos = data.repos;
                 this.projectType = data.project_type;
@@ -89,12 +84,7 @@ export class VersionControlStore {
         if (this.commitFiles.has(commitHash)) return; // cached
         this.isLoadingFiles = true;
         try {
-            const res = await fetch(
-                `${API_URL}/api/projects/${projectId}/version-control/commit-files/?commit=${commitHash}&repo=${repo}`,
-                { credentials: 'include' }
-            );
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const data: CommitFilesResponse = await res.json();
+            const data = await versionControlApi.getCommitFiles(projectId, commitHash, repo);
             runInAction(() => {
                 this.commitFiles.set(commitHash, data.files);
             });
@@ -109,15 +99,9 @@ export class VersionControlStore {
 
     async retryPush(projectId: string, repo: string): Promise<boolean> {
         try {
-            const res = await fetch(
-                `${API_URL}/api/projects/${projectId}/version-control/retry-push/?repo=${repo}`,
-                { method: 'POST', credentials: 'include' }
-            );
-            if (res.ok) {
-                // Refresh data after push
-                await this.fetchVersionControl(projectId);
-            }
-            return res.ok;
+            await versionControlApi.retryPush(projectId, repo);
+            await this.fetchVersionControl(projectId); // refresh after push
+            return true;
         } catch (e) {
             console.error('[VersionControl] Retry push failed:', e);
             return false;
