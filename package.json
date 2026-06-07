@@ -2,6 +2,7 @@
   "name": "deverse",
   "private": true,
   "scripts": {
+    "setup": "bun install && cp -n apps/api/.env.example apps/api/.env 2>/dev/null; cp -n apps/web/.env.example apps/web/.env 2>/dev/null; bun run db:migrate && echo '✅ Setup complete — add your LLM key to apps/api/.env, then: bun run dev'",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
