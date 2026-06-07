@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { readdir, mkdir, writeFile, unlink } from "node:fs/promises";
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
+import { Asset } from "@deverse/contracts";
 import { requireAuth, type AuthVariables } from "../auth/middleware";
 import { getOwnedProject, notFound } from "./owner";
 import { getWorkspacePath, isSafePath } from "../files/utils";
@@ -49,18 +50,20 @@ assetRoutes.on(["GET", "POST"], "/:id/assets/", async (c) => {
 
   if (c.req.method === "GET") {
     if (!existsSync(dir)) return c.json([]);
-    const out = [];
+    const out: Asset[] = [];
     for (const entry of await readdir(dir)) {
       const full = path.join(dir, entry);
       if (!statSync(full).isFile()) continue;
       const ext = path.extname(entry).toLowerCase();
       if (!ALLOWED_ASSET_EXTENSIONS.has(ext)) continue;
-      out.push({
-        name: entry,
-        path: `/images/${entry}`,
-        size: statSync(full).size,
-        type: guessMimeType(entry),
-      });
+      out.push(
+        Asset.parse({
+          name: entry,
+          path: `/images/${entry}`,
+          size: statSync(full).size,
+          type: guessMimeType(entry),
+        }),
+      );
     }
     out.sort((a, b) => a.name.localeCompare(b.name));
     return c.json(out);

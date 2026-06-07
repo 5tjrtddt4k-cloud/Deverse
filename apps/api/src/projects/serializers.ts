@@ -1,4 +1,4 @@
-import { ProjectSchema, ProjectStatusView, Deployment } from "@deverse/contracts";
+import { ProjectSchema, ProjectStatusView, Deployment, CanvasImage } from "@deverse/contracts";
 import type { projects, projectDeployments, canvasImages } from "../db/schema";
 
 // Mirrors apps/projects/serializers.py field lists exactly (snake_case).
@@ -97,7 +97,7 @@ export function serializeProjectStatus(
 }
 
 export function serializeCanvasImage(img: CanvasImageRow) {
-  return {
+  return CanvasImage.parse({
     id: img.id,
     filename: img.filename,
     mime_type: img.mime_type,
@@ -108,7 +108,7 @@ export function serializeCanvasImage(img: CanvasImageRow) {
     height: img.height,
     url: `/api/projects/${img.project_id}/canvas-images/files/${img.filename}`,
     created_at: img.created_at,
-  };
+  });
 }
 
 export interface ProjectCreateInput {

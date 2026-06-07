@@ -1,14 +1,15 @@
 import { eq, asc } from "drizzle-orm";
+import { EditorConfig, EditorFrame } from "@deverse/contracts";
 import { db } from "../db/client";
 import { editorConfigs, editorFrames } from "../db/schema";
 
-// Mirrors editor_serializers.py field lists.
+// Mirrors editor_serializers.py field lists; validated against @deverse/contracts.
 
 type ConfigRow = typeof editorConfigs.$inferSelect;
 type FrameRow = typeof editorFrames.$inferSelect;
 
 export function serializeFrame(f: FrameRow) {
-  return {
+  return EditorFrame.parse({
     id: f.id,
     name: f.name,
     width: f.width,
@@ -20,11 +21,11 @@ export function serializeFrame(f: FrameRow) {
     artifact_url: f.artifact_url,
     created_at: f.created_at,
     updated_at: f.updated_at,
-  };
+  });
 }
 
 export function serializeEditorConfig(c: ConfigRow, frames: FrameRow[]) {
-  return {
+  return EditorConfig.parse({
     id: c.id,
     zoom: c.zoom,
     pan_x: c.pan_x,
@@ -37,7 +38,7 @@ export function serializeEditorConfig(c: ConfigRow, frames: FrameRow[]) {
     frames: frames.map(serializeFrame),
     created_at: c.created_at,
     updated_at: c.updated_at,
-  };
+  });
 }
 
 export async function listFrames(configId: string): Promise<FrameRow[]> {
