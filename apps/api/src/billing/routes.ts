@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { BillingStatus, UsageSummary, PlanInfo, TopupResult } from "@deverse/contracts";
 import { requireAuth, type AuthVariables } from "../auth/middleware";
 
 // Billing is STUBBED in the OSS build — self-hosting is unmetered (bring your
@@ -19,44 +20,50 @@ function cycle() {
 // GET /api/billing/status/
 billingRoutes.get("/status/", (c) => {
   const { start, end } = cycle();
-  return c.json({
-    plan_name: "Self-Hosted",
-    balance_remaining_pct: 100,
-    has_balance: true,
-    credits_used: 0,
-    credits_total: 0,
-    billing_cycle_start: start,
-    billing_cycle_end: end,
-  });
+  return c.json(
+    BillingStatus.parse({
+      plan_name: "Self-Hosted",
+      balance_remaining_pct: 100,
+      has_balance: true,
+      credits_used: 0,
+      credits_total: 0,
+      billing_cycle_start: start,
+      billing_cycle_end: end,
+    }),
+  );
 });
 
 // GET /api/billing/usage/
 billingRoutes.get("/usage/", (c) => {
   const { start, end } = cycle();
-  return c.json({
-    plan: "Self-Hosted",
-    balance_remaining_pct: 100,
-    has_balance: true,
-    cycle_start: start,
-    cycle_end: end,
-    total_cost: null,
-    total_input: null,
-    total_output: null,
-    total_calls: 0,
-  });
+  return c.json(
+    UsageSummary.parse({
+      plan: "Self-Hosted",
+      balance_remaining_pct: 100,
+      has_balance: true,
+      cycle_start: start,
+      cycle_end: end,
+      total_cost: null,
+      total_input: null,
+      total_output: null,
+      total_calls: 0,
+    }),
+  );
 });
 
 // POST /api/billing/topup/ — no-op in OSS (always "full").
-billingRoutes.post("/topup/", (c) => c.json({ new_balance_pct: 100, credits_added: 0 }));
+billingRoutes.post("/topup/", (c) =>
+  c.json(TopupResult.parse({ new_balance_pct: 100, credits_added: 0 })),
+);
 
 // GET /api/billing/plans/
 billingRoutes.get("/plans/", (c) =>
   c.json([
-    {
+    PlanInfo.parse({
       name: "self_hosted",
       display_name: "Self-Hosted",
       price_monthly: "0",
       max_projects: 0, // 0 = unlimited in the UI
-    },
+    }),
   ]),
 );

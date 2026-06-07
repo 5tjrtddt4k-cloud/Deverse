@@ -1,5 +1,6 @@
 import { makeAutoObservable, runInAction } from 'mobx';
-import { getBillingStatus, applyTopup, BillingStatus, TopupAmount } from '@/lib/billing';
+import type { BillingStatus, TopupAmount } from '@deverse/contracts';
+import { billingApi } from '@/lib/api/BillingApi';
 
 class BillingStore {
     status: BillingStatus | null = null;
@@ -14,7 +15,7 @@ class BillingStore {
     async fetchStatus() {
         this.loading = true;
         try {
-            const data = await getBillingStatus();
+            const data = await billingApi.status();
             runInAction(() => {
                 this.status = data;
                 this.error = null;
@@ -71,7 +72,7 @@ class BillingStore {
     }
 
     async topup(amount: TopupAmount) {
-        const res = await applyTopup(amount);
+        const res = await billingApi.topup(amount);
         runInAction(() => {
             if (this.status) {
                 this.status.balance_remaining_pct = res.new_balance_pct;

@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Transpile the workspace contracts package (shipped as raw TS).
+  transpilePackages: ["@deverse/contracts"],
 };
 
 export default nextConfig;

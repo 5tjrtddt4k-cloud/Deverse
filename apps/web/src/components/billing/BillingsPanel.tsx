@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { billingStore } from '@/stores/BillingStore';
-import { getUsageSummary, getPlans, UsageSummary, PlanInfo, TopupAmount } from '@/lib/billing';
+import type { UsageSummary, PlanInfo, TopupAmount } from '@deverse/contracts';
+import { billingApi } from '@/lib/api/BillingApi';
 
 const TOPUP_PACKS: { amount: TopupAmount; label: string; description: string }[] = [
     { amount: 3, label: '$3', description: 'Small boost' },
@@ -18,8 +19,8 @@ const BillingsPanel = observer(() => {
 
     useEffect(() => {
         billingStore.fetchStatus();
-        getUsageSummary().then(setUsage).catch(() => { });
-        getPlans().then(setPlans).catch(() => { });
+        billingApi.usage().then(setUsage).catch(() => { });
+        billingApi.plans().then(setPlans).catch(() => { });
     }, []);
 
     const handleTopup = async (amount: TopupAmount) => {
@@ -27,7 +28,7 @@ const BillingsPanel = observer(() => {
         try {
             await billingStore.topup(amount);
             // Refresh usage after topup
-            const updated = await getUsageSummary();
+            const updated = await billingApi.usage();
             setUsage(updated);
         } catch {
             // Stripe integration will replace this
