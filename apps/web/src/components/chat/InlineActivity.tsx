@@ -1,7 +1,7 @@
 'use client';
 
 import { observer } from 'mobx-react-lite';
-import { ActivityEventData } from '@/types/sse';
+import { ActivityEventData } from '@deverse/contracts';
 import { cn } from '@/lib/utils';
 
 interface InlineActivityProps {

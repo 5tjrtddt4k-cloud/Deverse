@@ -9,7 +9,7 @@ import {
     ClarificationOption,
     AgentType
 } from '@/types/chat';
-import { ActivityEventData } from '@/types/sse';
+import { ActivityEventData } from '@deverse/contracts';
 import { getEditorEngineInstance } from '@/stores/editor';
 import { API_URL } from '@/config/env';
 

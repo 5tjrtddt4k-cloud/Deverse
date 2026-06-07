@@ -19,7 +19,7 @@ import {
     PushFailedEventData,
     UserPushCompleteEventData,
     UserPushFailedEventData,
-} from '@/types/sse';
+} from '@deverse/contracts';
 import { toast } from 'sonner';
 
 // Exponential backoff configuration

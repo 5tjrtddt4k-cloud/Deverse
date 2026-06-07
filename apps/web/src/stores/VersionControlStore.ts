@@ -6,7 +6,7 @@ import type {
     VersionControlResponse,
     CommitFilesResponse,
 } from '@/types/versionControl';
-import type { NewCommitEventData, PushCompleteEventData, PushFailedEventData } from '@/types/sse';
+import type { NewCommitEventData, PushCompleteEventData, PushFailedEventData } from '@deverse/contracts';
 import { API_URL } from '@/config/env';
 
 export class VersionControlStore {

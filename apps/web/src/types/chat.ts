@@ -139,7 +139,7 @@ import {
     ThoughtEventData,
     LoopDetectedEventData,
     AgentType
-} from './sse';
+} from '@deverse/contracts';
 
 export type { AgentType };
 
