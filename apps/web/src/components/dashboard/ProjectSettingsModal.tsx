@@ -94,7 +94,7 @@ export default function ProjectSettingsModal({ isOpen, onClose, projectId }: Pro
     }, [ghLinkedRepo]);
 
     const handleInstallApp = () => {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
         // v3: Redirect to GitHub App install page (user picks repos to grant access)
         window.location.href = `${baseUrl}/api/github/install/?next=${encodeURIComponent(pathname || '')}`;
     };

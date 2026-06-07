@@ -1,8 +1,3 @@
-
-const API_URL_RAW = process.env.NEXT_PUBLIC_API_URL;
-
-if (!API_URL_RAW) {
-    throw new Error('NEXT_PUBLIC_API_URL is not defined in environment variables');
-}
-
-export const API_URL = API_URL_RAW;
+// REST/SSE base for the api. Defaults to local dev so `bun run dev` works with
+// zero config; override via NEXT_PUBLIC_API_URL (see apps/web/.env.example).
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';

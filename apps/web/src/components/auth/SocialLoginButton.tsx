@@ -18,7 +18,7 @@ export default function SocialLoginButton({ provider, onClick }: SocialButtonPro
             onClick();
             return;
         }
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
         if (provider === 'github') {
             window.location.href = `${baseUrl}/api/auth/github/login/`;
         } else if (provider === 'google') {

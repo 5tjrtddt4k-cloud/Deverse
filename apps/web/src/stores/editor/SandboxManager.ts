@@ -175,7 +175,7 @@ export class SandboxManager {
 
         return new Promise((resolve, reject) => {
             // Use env var or default to localhost, include token for auth
-            const baseUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
+            const baseUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080';
             // Secure: Pass token as subprotocol, not query param
             const wsUrl = `${baseUrl}/ws/files/${projectId}/`;
 
