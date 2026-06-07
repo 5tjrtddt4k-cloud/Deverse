@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, statSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { requireAuth, type AuthVariables } from "../auth/middleware";
 import { getOwnedProject, notFound, type ProjectRow } from "./owner";
@@ -26,9 +26,33 @@ const IMPORT_RE = /@import\s+(?:url\(['"]?[^)]+['"]?\)|['"][^'"]+['"])\s*;/gm;
 
 function globalsCssPath(projectId: string): string | null {
   const ws = getWorkspacePath(projectId);
+  // Legacy django_nextjs layout.
   for (const sub of ["frontend/src/app/globals.css", "frontend/app/globals.css"]) {
     const p = path.join(ws, sub);
     if (existsSync(p)) return p;
+  }
+  // bun_monorepo: the visual artifact's stylesheet lives under artifacts/<name>/.
+  const artifactsDir = path.join(ws, "artifacts");
+  if (existsSync(artifactsDir)) {
+    const candidates = [
+      "src/app/globals.css",
+      "app/globals.css",
+      "src/globals.css",
+      "src/index.css",
+      "src/styles/globals.css",
+    ];
+    let entries: string[] = [];
+    try {
+      entries = readdirSync(artifactsDir);
+    } catch {
+      /* none scaffolded yet */
+    }
+    for (const dir of entries) {
+      for (const c of candidates) {
+        const p = path.join(artifactsDir, dir, c);
+        if (existsSync(p)) return p;
+      }
+    }
   }
   return null;
 }
