@@ -2,6 +2,7 @@ import { makeAutoObservable, runInAction } from 'mobx';
 import type { Project, Deployment } from '@/types/editor';
 import type { RootStore } from './RootStore';
 import axiosInstance from '@/libs/axios';
+import { projectsApi } from '@/lib/api/ProjectsApi';
 
 export interface AssetItem {
     name: string;
@@ -82,17 +83,9 @@ export class ProjectStore {
         this.error = null;
 
         try {
-            console.log('[ProjectStore] Fetching project:', projectId);
-            const response = await axiosInstance.get(`/api/projects/${projectId}/`);
-            console.log('[ProjectStore] Response status:', response.status);
-            console.log('[ProjectStore] Response data:', response.data);
-
+            const project = await projectsApi.get(projectId);
             runInAction(() => {
-                this.project = response.data;
-                console.log('[ProjectStore] Project set:', this.project);
-                console.log('[ProjectStore] Deployments:', this.project?.deployments);
-                console.log('[ProjectStore] Active deployment:', this.activeDeployment);
-                console.log('[ProjectStore] Preview URL:', this.previewUrl);
+                this.project = project;
             });
         } catch (err: any) {
             console.error('[ProjectStore] Fetch error:', err);
@@ -112,14 +105,9 @@ export class ProjectStore {
         this.projectsError = null;
 
         try {
-            console.log('[ProjectStore] Fetching all projects');
-            const response = await axiosInstance.get('/api/projects/', {
-                timeout: 10000  // 10 second timeout to prevent infinite hang
-            });
-            console.log('[ProjectStore] All projects response:', response.data);
-
+            const projects = await projectsApi.list();
             runInAction(() => {
-                this.projects = response.data;
+                this.projects = projects;
             });
         } catch (err: any) {
             console.error('[ProjectStore] Fetch all projects error:', {
@@ -149,8 +137,7 @@ export class ProjectStore {
     // Delete project
     async deleteProject(projectId: string) {
         try {
-            await axiosInstance.delete(`/api/projects/${projectId}/`);
-
+            await projectsApi.remove(projectId);
             runInAction(() => {
                 this.projects = this.projects.filter(p => p.id !== projectId);
             });
@@ -164,12 +151,11 @@ export class ProjectStore {
     // Rename project
     async renameProject(projectId: string, newName: string) {
         try {
-            const response = await axiosInstance.patch(`/api/projects/${projectId}/`, { name: newName });
-
+            const updated = await projectsApi.rename(projectId, newName);
             runInAction(() => {
                 const project = this.projects.find(p => p.id === projectId);
                 if (project) {
-                    project.name = response.data.name;
+                    project.name = updated.name;
                 }
             });
         } catch (err: any) {
@@ -365,7 +351,7 @@ export class ProjectStore {
         // Set a 30s grace period — during this window, CONNECTION_FAILED errors
         // won't trigger the sleep overlay (the server is intentionally restarting).
         this._restartGraceUntil = Date.now() + 30_000;
-        await axiosInstance.post(`/api/projects/${projectId}/restart-frontend/`);
+        await projectsApi.restartFrontend(projectId);
     }
 
     markContainerDown() {
@@ -382,15 +368,14 @@ export class ProjectStore {
     }
 
     async wakeProject(projectId: string): Promise<void> {
-        await axiosInstance.post(`/api/projects/${projectId}/wake/`);
+        await projectsApi.wake(projectId);
     }
 
     async pollUntilReady(projectId: string, onProgress?: (step: string, progress: number) => void): Promise<void> {
         return new Promise((resolve, reject) => {
             const poll = async () => {
                 try {
-                    const response = await axiosInstance.get(`/api/projects/${projectId}/`);
-                    const { status, current_step, progress, error_message } = response.data;
+                    const { status, current_step, progress, error_message } = await projectsApi.get(projectId);
 
                     runInAction(() => {
                         if (this.project) {
