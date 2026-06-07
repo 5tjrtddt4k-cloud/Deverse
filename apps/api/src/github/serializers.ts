@@ -1,12 +1,13 @@
+import { GithubConnection, ProjectRepoLink } from "@deverse/contracts";
 import type { userGithubConnections, projectGithubRepos } from "../db/schema";
 
-// Mirrors apps/github/serializers.py field lists.
+// Mirrors apps/github/serializers.py field lists; validated against the contract.
 
 type ConnectionRow = typeof userGithubConnections.$inferSelect;
 type RepoRow = typeof projectGithubRepos.$inferSelect;
 
 export function serializeConnection(conn: ConnectionRow) {
-  return {
+  return GithubConnection.parse({
     github_username: conn.github_username,
     github_avatar_url: conn.github_avatar_url,
     scopes: conn.scopes,
@@ -14,11 +15,11 @@ export function serializeConnection(conn: ConnectionRow) {
     installed: !!conn.installation_id,
     created_at: conn.created_at,
     updated_at: conn.updated_at,
-  };
+  });
 }
 
 export function serializeProjectRepo(repo: RepoRow) {
-  return {
+  return ProjectRepoLink.parse({
     id: repo.id,
     repo_full_name: repo.repo_full_name,
     repo_id: repo.repo_id,
@@ -28,7 +29,7 @@ export function serializeProjectRepo(repo: RepoRow) {
     last_pushed_at: repo.last_pushed_at,
     created_at: repo.created_at,
     updated_at: repo.updated_at,
-  };
+  });
 }
 
 export interface CreateRepoInput {
