@@ -8,8 +8,27 @@ running app you own.
 This repository is the **open-source, all-TypeScript rebuild** of DEVERSE (Apache 2.0).
 The product already exists and runs in production (originally a Django + Next.js stack);
 this monorepo re-implements it in one language so it can be self-hosted and contributed
-to. It is **early — the scaffold is up; the backend, agents, and editor are being ported
-from the existing codebase, phase by phase. Not yet usable end to end.**
+to. The full path now runs end to end — **clone → `bun run setup` → add one LLM key →
+`bun run dev`** → sign up, describe an app, watch agents build it live (see Quick start).
+
+## Quick start (self-host)
+
+Requires [Bun](https://bun.sh) ≥ 1.2, Node ≥ 18, and git.
+
+```sh
+git clone https://github.com/DEVERSE-APPS/deverse && cd deverse
+bun run setup        # install deps + create apps/{api,web}/.env + migrate the DB
+
+# add ONE LLM key to apps/api/.env — Gemini by default:
+#   GOOGLE_API_KEY=...   (free key: https://aistudio.google.com/apikey)
+#   (or set AGENT_MODEL=anthropic:… / openai:… + the matching key)
+
+bun run dev          # api → http://localhost:8080 · web → http://localhost:3000
+```
+
+Open **http://localhost:3000**, create an account (the verification link prints to the
+api console in local dev), create a project, and the agents build it live. The web app
+defaults to the local api with no extra config; see `apps/api/.env.example` for every key.
 
 ## What it does (the vision)
 
@@ -72,10 +91,12 @@ Every command runs from the repo root. Scoped to one workspace with a filter, e.
 
 ## Status
 
-Early. The monorepo scaffold is done; the backend (data, auth, projects/files), the
-workspace runtime, the agent core, and the editor are being ported from the existing
-codebase **phase by phase** — replicating known-good behavior, not redesigning. **Not yet
-usable end to end.** Repo layout + how the pieces wire: [`ref/PHASE1_SETUP.md`](./ref/PHASE1_SETUP.md).
+The core is ported and **runs end to end**: auth, projects, the file-ops WebSocket, the
+workspace runtime (host subprocess — no containers), the agent core (LangChain.js
+`createAgent`, agents-as-tools), and live SSE streaming. Create a project from a
+description and the agents plan → build → stream it back. Still early and under active
+hardening — expect rough edges. Repo layout + how the pieces wire:
+[`ref/PHASE1_SETUP.md`](./ref/PHASE1_SETUP.md).
 
 ## License
 
