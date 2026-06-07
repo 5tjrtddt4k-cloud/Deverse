@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { CheckCircleIcon, XCircleIcon, ArrowPathIcon, LinkIcon, CloudArrowUpIcon } from '@heroicons/react/24/solid';
 import { FaGithub } from 'react-icons/fa';
-import axiosInstance from '@/libs/axios';
+import { githubApi } from '@/lib/api/GithubApi';
 import { usePathname } from 'next/navigation';
 import {
     Dialog,
@@ -44,20 +44,16 @@ export default function ProjectSettingsModal({ isOpen, onClose, projectId }: Pro
             setGhLoading(true);
             setErrorMsg('');
             try {
-                const connRes = await axiosInstance.get('/api/github/connection/');
-                setGhConnection(connRes.data);
-
-                const repRes = await axiosInstance.get('/api/github/repos/');
-                setUserRepos(repRes.data);
-            } catch (e: any) {
+                setGhConnection(await githubApi.getConnection());
+                setUserRepos(await githubApi.listRepos());
+            } catch {
                 setGhConnection(null);
                 setUserRepos([]);
             }
 
             try {
-                const linkRes = await axiosInstance.get(`/api/github/projects/${projectId}/github-repo/`);
-                setGhLinkedRepo(linkRes.data);
-            } catch (e: any) {
+                setGhLinkedRepo(await githubApi.getProjectRepo(projectId));
+            } catch {
                 setGhLinkedRepo(null);
             }
         } catch (e) {
@@ -126,7 +122,7 @@ export default function ProjectSettingsModal({ isOpen, onClose, projectId }: Pro
                 repo_full_name: selectedRepoFullname
             };
 
-            await axiosInstance.post(`/api/github/projects/${projectId}/github-repo/`, payload);
+            await githubApi.linkRepo(projectId, payload);
             await fetchGithubData();
             setShowOverwriteConfirm(false);
         } catch (e: any) {
@@ -156,7 +152,7 @@ export default function ProjectSettingsModal({ isOpen, onClose, projectId }: Pro
                 confirm_overwrite: true
             };
 
-            await axiosInstance.post(`/api/github/projects/${projectId}/github-repo/`, payload);
+            await githubApi.linkRepo(projectId, payload);
             await fetchGithubData();
             setShowOverwriteConfirm(false);
         } catch (e: any) {
@@ -169,7 +165,7 @@ export default function ProjectSettingsModal({ isOpen, onClose, projectId }: Pro
     const handleToggleAutoPush = async (newValue: boolean) => {
         setActionLoading(true);
         try {
-            await axiosInstance.put(`/api/github/projects/${projectId}/github-repo/`, { auto_push: newValue });
+            await githubApi.setAutoPush(projectId, newValue);
             setGhLinkedRepo({ ...ghLinkedRepo, auto_push: newValue });
         } catch (e) {
             console.error("Toggle error", e);
@@ -182,7 +178,7 @@ export default function ProjectSettingsModal({ isOpen, onClose, projectId }: Pro
         setActionLoading(true);
         try {
             setGhLinkedRepo({ ...ghLinkedRepo, push_status: 'pushing' });
-            await axiosInstance.post(`/api/github/projects/${projectId}/github-repo/push/`);
+            await githubApi.push(projectId);
         } catch (e: any) {
             setGhLinkedRepo({ ...ghLinkedRepo, push_status: 'error' });
             setErrorMsg(e.response?.data?.detail || 'Push failed to initiate');
@@ -194,7 +190,7 @@ export default function ProjectSettingsModal({ isOpen, onClose, projectId }: Pro
     const handleUnlink = async () => {
         setActionLoading(true);
         try {
-            await axiosInstance.delete(`/api/github/projects/${projectId}/github-repo/`);
+            await githubApi.unlink(projectId);
             setGhLinkedRepo(null);
         } catch (e) {
             console.error("Unlink error", e);

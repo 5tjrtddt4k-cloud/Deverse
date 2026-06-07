@@ -6,6 +6,7 @@ export interface LinkRepoInput {
     repo_full_name?: string;
     new_repo_name?: string;
     new_repo_private?: boolean;
+    confirm_overwrite?: boolean;
 }
 
 const repoPath = (projectId: string) => `/api/github/projects/${projectId}/github-repo`;
