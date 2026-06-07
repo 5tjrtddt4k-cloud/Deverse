@@ -1,15 +1,13 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import type { Project, Deployment } from '@/types/editor';
 import type { RootStore } from './RootStore';
+import type { Asset } from '@deverse/contracts';
 import axiosInstance from '@/libs/axios';
 import { projectsApi } from '@/lib/api/ProjectsApi';
+import { editorApi } from '@/lib/api/EditorApi';
 
-export interface AssetItem {
-    name: string;
-    path: string;  // e.g. "/images/hero.png"
-    size: number;
-    type: string;  // MIME type
-}
+// Project asset — the wire shape lives in the shared contract.
+export type AssetItem = Asset;
 
 export interface CssUpdate {
     variable: string;
@@ -174,9 +172,9 @@ export class ProjectStore {
     async fetchAssets(projectId: string) {
         this.isLoadingAssets = true;
         try {
-            const response = await axiosInstance.get(`/api/projects/${projectId}/assets/`);
+            const assets = await editorApi.listAssets(projectId);
             runInAction(() => {
-                this.assets = response.data;
+                this.assets = assets;
             });
         } catch (err: any) {
             console.error('[ProjectStore] Fetch assets error:', err);
@@ -190,14 +188,7 @@ export class ProjectStore {
     async uploadAsset(projectId: string, file: File): Promise<AssetItem | null> {
         this.isUploadingAsset = true;
         try {
-            const formData = new FormData();
-            formData.append('file', file);
-            const response = await axiosInstance.post(
-                `/api/projects/${projectId}/assets/`,
-                formData,
-                { headers: { 'Content-Type': 'multipart/form-data' } }
-            );
-            const asset: AssetItem = response.data;
+            const asset = await editorApi.uploadAsset(projectId, file);
             runInAction(() => {
                 this.assets = [...this.assets, asset].sort((a, b) => a.name.localeCompare(b.name));
             });
@@ -215,7 +206,7 @@ export class ProjectStore {
 
     async deleteAsset(projectId: string, filename: string) {
         try {
-            await axiosInstance.delete(`/api/projects/${projectId}/assets/delete/${filename}`);
+            await editorApi.deleteAsset(projectId, filename);
             runInAction(() => {
                 this.assets = this.assets.filter(a => a.name !== filename);
             });
