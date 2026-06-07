@@ -1,6 +1,9 @@
+import { ProjectSchema, ProjectStatusView, Deployment } from "@deverse/contracts";
 import type { projects, projectDeployments, canvasImages } from "../db/schema";
 
 // Mirrors apps/projects/serializers.py field lists exactly (snake_case).
+// The project/status/deployment serializers validate against @deverse/contracts
+// so the API output and the web's types stay in lockstep.
 
 type ProjectRow = typeof projects.$inferSelect;
 type DeploymentRow = typeof projectDeployments.$inferSelect;
@@ -29,7 +32,7 @@ export const VALID_THEMES = [
 ];
 
 export function serializeDeployment(d: DeploymentRow) {
-  return {
+  return Deployment.parse({
     id: d.id,
     environment: d.environment,
     frontend_url: d.frontend_url,
@@ -38,14 +41,14 @@ export function serializeDeployment(d: DeploymentRow) {
     ssl_enabled: d.ssl_enabled,
     is_active: d.is_active,
     created_at: d.created_at,
-  };
+  });
 }
 
 export function serializeProject(
   p: ProjectRow,
   deployments: DeploymentRow[] = [],
 ) {
-  return {
+  return ProjectSchema.parse({
     id: p.id,
     name: p.name,
     description: p.description,
@@ -68,14 +71,14 @@ export function serializeProject(
     deployments: deployments.map(serializeDeployment),
     created_at: p.created_at,
     updated_at: p.updated_at,
-  };
+  });
 }
 
 export function serializeProjectStatus(
   p: ProjectRow,
   deployments: DeploymentRow[] = [],
 ) {
-  return {
+  return ProjectStatusView.parse({
     id: p.id,
     name: p.name,
     project_type: p.project_type,
@@ -90,7 +93,7 @@ export function serializeProjectStatus(
     frontend_port: p.frontend_port,
     deployments: deployments.map(serializeDeployment),
     updated_at: p.updated_at,
-  };
+  });
 }
 
 export function serializeCanvasImage(img: CanvasImageRow) {
