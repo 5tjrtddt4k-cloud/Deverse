@@ -10,3 +10,4 @@ export * from "./sse";
 export * from "./chat";
 export * from "./editor";
 export * from "./version-control";
+export * from "./github";
