@@ -66,41 +66,8 @@ export interface ChatMessage {
     files?: { action: 'created' | 'modified' | 'deleted'; path: string }[];
 }
 
-// Deployment type from API
-export interface Deployment {
-    id: string;
-    environment: 'development' | 'staging' | 'production';
-    frontend_url: string;
-    backend_url: string;
-    custom_domain: string | null;
-    ssl_enabled: boolean;
-    is_active: boolean;
-    created_at: string;
-}
-
-// Project type from API
-export interface Project {
-    id: string;
-    name: string;
-    description: string;
-    project_type: 'full_stack_app' | 'frontend_only' | 'data_visualizer' | 'slides';
-    theme_id?: string;
-    theme_config?: Record<string, string>;
-    repo_url: string;
-    status: 'pending' | 'initializing' | 'cloning_repos' | 'creating_containers' | 'installing_dependencies' | 'starting_services' | 'ready' | 'failed' | 'stopped';
-    progress: number;
-    current_step: string;
-    error_message: string | null;
-    pod_name: string;
-    backend_container_name: string;
-    frontend_container_name: string;
-    backend_port: number;
-    frontend_port: number;
-    aws_instance_id: string | null;
-    deployments: Deployment[];
-    created_at: string;
-    updated_at: string;
-}
+// Project + Deployment wire shapes live in the shared contract.
+export type { Project, Deployment } from '@deverse/contracts';
 
 // Element selection for properties panel
 export interface SelectedElement {
