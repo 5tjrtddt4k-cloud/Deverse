@@ -15,9 +15,20 @@ import { githubRoutes } from "./github/routes";
 import { agentRoutes, markCrashedProjectsAsPaused } from "./agents";
 import { billingRoutes } from "./billing/routes";
 import { websocket, registerFileWs } from "./files/ws";
+import { migrate } from "drizzle-orm/bun-sqlite/migrator";
+import { db } from "./db/client";
 
 const startedAt = Date.now();
 const container = createContainer();
+
+// Apply DB migrations on boot (idempotent) so a fresh clone just works with
+// `bun run dev` — no separate migrate step. Path resolves from this module so it
+// works regardless of cwd. Non-fatal: log + continue if it can't run.
+try {
+  migrate(db, { migrationsFolder: new URL("../drizzle", import.meta.url).pathname });
+} catch (err) {
+  console.warn("[db] boot migration skipped:", err instanceof Error ? err.message : err);
+}
 
 const app = new Hono();
 
