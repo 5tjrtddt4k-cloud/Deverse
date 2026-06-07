@@ -12,7 +12,24 @@ import {
   autoPush,
 } from "../git/version-control";
 import { existsSync } from "node:fs";
+import {
+  VersionControlResponse,
+  CommitFilesResponse,
+  RetryPushResponse,
+  type RepoStatus,
+} from "@deverse/contracts";
 import { pushToUserRemote } from "../github/push";
+
+// A repo with no .git yet — full shape so the contract type stays non-optional.
+const EMPTY_REPO: RepoStatus = {
+  exists: false,
+  branch: "",
+  all_pushed: true,
+  unpushed_count: 0,
+  github_url: null,
+  commits: [],
+  uncommitted_changes: { count: 0, files: [] },
+};
 
 // Port of version_control_views.py — git history, changes, retry push.
 export const versionControlRoutes = new Hono<{ Variables: AuthVariables }>();
@@ -33,10 +50,10 @@ versionControlRoutes.get("/:id/version-control/", async (c) => {
   const project = await getOwnedProject(c, c.req.param("id"));
   if (!project) return notFound(c);
 
-  const repos: Record<string, unknown> = {};
+  const repos: Record<string, RepoStatus> = {};
   for (const [name, repoPath] of Object.entries(repoPaths(project))) {
     if (!existsSync(path.join(repoPath, ".git"))) {
-      repos[name] = { exists: false };
+      repos[name] = EMPTY_REPO;
       continue;
     }
     const commits = await getCommits(repoPath, 50);
@@ -66,7 +83,7 @@ versionControlRoutes.get("/:id/version-control/", async (c) => {
     };
   }
 
-  return c.json({ repos, project_type: project.project_type });
+  return c.json(VersionControlResponse.parse({ repos, project_type: project.project_type }));
 });
 
 // GET /api/projects/{id}/version-control/commit-files/?commit=&repo=
@@ -83,7 +100,7 @@ versionControlRoutes.get("/:id/version-control/commit-files/", async (c) => {
   if (!repoPath) return c.json({ error: `Unknown repo: ${repoName}` }, 400);
 
   const files = await getCommitFiles(repoPath, commitHash);
-  return c.json({ hash: commitHash, files });
+  return c.json(CommitFilesResponse.parse({ hash: commitHash, files }));
 });
 
 // POST /api/projects/{id}/version-control/retry-push/?repo=
@@ -107,5 +124,5 @@ versionControlRoutes.post("/:id/version-control/retry-push/", async (c) => {
   if (project.github_auto_push) {
     await pushToUserRemote(project, repoPath, repoName);
   }
-  return c.json({ status: "pushed" });
+  return c.json(RetryPushResponse.parse({ status: "pushed" }));
 });
