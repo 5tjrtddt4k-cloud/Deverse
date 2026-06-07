@@ -1,8 +1,9 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import { makePersistable } from 'mobx-persist-store';
 import type { CanvasTool, SelectedElement, CanvasImageData, DrawingStroke } from '@/types/editor';
+import type { EditorConfig } from '@deverse/contracts';
 import type { RootStore } from './RootStore';
-import * as editorConfigApi from '@/libs/editorConfigApi';
+import { editorApi } from '@/lib/api/EditorApi';
 import * as canvasApi from '@/libs/canvasApi';
 
 // Preset device sizes
@@ -160,7 +161,12 @@ export class CanvasStore {
         this.projectId = projectId;
         this.isLoading = true;
 
-        const config = await editorConfigApi.getEditorConfig(projectId);
+        let config: EditorConfig | null = null;
+        try {
+            config = await editorApi.getConfig(projectId);
+        } catch {
+            /* keep defaults if the config can't be loaded */
+        }
 
         runInAction(() => {
             if (config) {
@@ -222,13 +228,15 @@ export class CanvasStore {
         if (!this.projectId) return;
 
         this.isSynced = false;
-        await editorConfigApi.updateEditorConfig(this.projectId, {
-            zoom: this.zoom,
-            pan_x: this.panX,
-            pan_y: this.panY,
-            background_color: this.backgroundColor,
-            selected_frame_id: this.selectedFrameId || null,
-        });
+        try {
+            await editorApi.updateConfig(this.projectId, {
+                zoom: this.zoom,
+                pan_x: this.panX,
+                pan_y: this.panY,
+                background_color: this.backgroundColor,
+                selected_frame_id: this.selectedFrameId || null,
+            });
+        } catch { /* best-effort persistence */ }
         runInAction(() => {
             this.isSynced = true;
         });
@@ -244,13 +252,15 @@ export class CanvasStore {
         if (!frame || frameId.startsWith('temp-')) return;
 
         this.isSynced = false;
-        await editorConfigApi.updateFrame(this.projectId, frameId, {
-            name: frame.name,
-            width: frame.width,
-            height: frame.height,
-            x: frame.x,
-            y: frame.y,
-        });
+        try {
+            await editorApi.updateFrame(this.projectId, frameId, {
+                name: frame.name,
+                width: frame.width,
+                height: frame.height,
+                x: frame.x,
+                y: frame.y,
+            });
+        } catch { /* best-effort persistence */ }
         runInAction(() => {
             this.isSynced = true;
         });
@@ -372,13 +382,16 @@ export class CanvasStore {
 
         // Create on API
         if (this.projectId) {
-            const createdFrame = await editorConfigApi.createFrame(this.projectId, {
-                name,
-                width: newWidth,
-                height: newHeight,
-                x,
-                y: 0,
-            });
+            let createdFrame = null;
+            try {
+                createdFrame = await editorApi.createFrame(this.projectId, {
+                    name,
+                    width: newWidth,
+                    height: newHeight,
+                    x,
+                    y: 0,
+                });
+            } catch { /* keep the optimistic temp frame on failure */ }
 
             // Update with real ID from API
             runInAction(() => {
@@ -406,7 +419,9 @@ export class CanvasStore {
 
         // Delete from API (skip if temp frame)
         if (this.projectId && !frameId.startsWith('temp-')) {
-            await editorConfigApi.deleteFrame(this.projectId, frameId);
+            try {
+                await editorApi.deleteFrame(this.projectId, frameId);
+            } catch { /* already removed locally */ }
         }
     }
 
